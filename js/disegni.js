@@ -46,12 +46,13 @@ const cappelli = {
   cilindro(c, r, x, y) { ret(c, x - 10, y - 32, 20, 22, 2, '#25222e'); ret(c, x - 17, y - 12, 34, 5, 2, '#25222e'); c.fillStyle = '#e2483d'; c.fillRect(x - 9, y - 17, 18, 4); },
   occhiali(c, r, x, y) { occhiali(c, x, y); },
 };
-const COPRI = { mare: ['paglia', 'occhiali', 'berretto'], citta: ['berretto', 'paglia', 'occhiali'], inverno: ['festa', 'lana', 'festa', 'cilindro'], bosco: ['lana', 'lana', 'berretto', 'paglia'] };
+const COPRI = { mare: ['paglia', 'occhiali', 'berretto'], citta: ['berretto', 'paglia', 'occhiali'], inverno: ['festa', 'lana', 'festa', 'cilindro'], bosco: ['lana', 'lana', 'berretto', 'paglia'], rosa: ['festa', 'occhiali', 'occhiali', 'paglia'], gala: ['cilindro', 'paglia', 'occhiali'] };
+const ABITI = { rosa: ['#ff4f9a', '#ff9ad0', '#fff', '#d9307f', '#ffc4e0', '#25222e'], gala: ['#25222e', '#25222e', '#fffaf0', '#b81c27', '#2e3f6e', '#d9b45a', '#6a53b5'] };
 const BRACCIA = [[[14, -64], [25, -50], [20, -34]], [[14, -64], [28, -72], [26, -92]], [[14, -64], [27, -54], [14, -44]], [[14, -64], [27, -58], [38, -66]], [[14, -64], [22, -46], [22, -32]]];
 
 const persona = stile => (c, r) => {
   const mare = stile === 'mare', inv = stile === 'inverno';
-  const p = uno(r, PELLE), m = uno(r, VIVI), k = uno(r, VIVI), donna = r() < .5, passo = tra(r, 3, 9), posa = Math.floor(r() * 5);
+  const abiti = ABITI[stile] || VIVI, p = uno(r, PELLE), m = uno(r, abiti), k = uno(r, abiti), donna = r() < .5, passo = tra(r, 3, 9), posa = Math.floor(r() * 5);
   ombra(c, 20); if (r() < .2) c.scale(.7, .7); // bambini
   const gamba = mare ? p : uno(r, ['#3b4a73', '#2e2a38', '#7a5a43', '#5b6b78', '#25222e']), manica = mare ? p : m;
   filo(c, [[-6, -34], [-passo, -3]], 8, gamba); filo(c, [[6, -34], [passo, -3]], 8, gamba);

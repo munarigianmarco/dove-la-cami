@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>Dov'è la Cami?</title>
-<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in otto scene affollate disegnate, sempre più difficili: spiaggia, laghetto, mercato, frisbee, supermercato, Capodanno, bosco e raduno di cani. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
+<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in venti scene affollate disegnate, sempre più difficili, quasi tutte ambientate a Rimini: Ponte di Tiberio, Arco d’Augusto, Grand Hotel, porto, castello, Notte Rosa. Si gioca da soli o in due. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a3161f">
+<meta name="description" content="Trova la Cami nascosta nella folla, in giro per Rimini. Da soli o in sfida a due.">
+<meta property="og:title" content="Dov'è la Cami?">
+<meta property="og:description" content="Si è nascosta in giro per Rimini. Riesci a trovarla?">
+<meta property="og:image" content="https://munarigianmarco.github.io/dove-la-cami/anteprima.jpg">
+<meta property="og:url" content="https://munarigianmarco.github.io/dove-la-cami/">
+<meta property="og:type" content="website">
 <link rel="icon" href="img/toon/sorriso.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="stylesheet" href="stile.css">
@@ -20,6 +26,7 @@
         <button data-stile="foto" aria-pressed="true"><img src="img/foto/sorriso.webp" alt="">Foto vera</button>
         <button data-stile="toon" aria-pressed="false"><img src="img/toon/sorriso.webp" alt="">Cartoon</button>
       </div>
+      <button id="apri-sfida">Sfida in due</button>
     </div>
     <img id="eroe" src="img/foto/busto.webp" alt="La Cami, staffordshire bull terrier nera con il muso bianco">
   </header>
@@ -37,9 +44,11 @@
     <b id="titolo"></b>
     <span id="tempo">0:00</span>
   </div>
+  <div id="corsa" hidden><div id="c-io"><b>Tu</b><i></i></div><div id="c-lui"><b></b><i></i></div></div>
   <div class="cerca"><img id="chi" alt=""><button id="aiuto">Aiutino</button></div>
   <div class="zoom"><button id="musica"><svg viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/><path class="no" d="M4 4l16 16"/></svg></button><button id="muto"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500Z"/><path class="si" d="M16 9q2 3 0 6M19 6.500q4 5.500 0 11"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button><button id="piu" aria-label="Ingrandisci"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="meno" aria-label="Rimpicciolisci"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
   <p id="avviso" role="status" hidden></p>
+  <div id="conto" role="status" hidden></div>
   <p id="attesa">La Cami si sta nascondendo…</p>
   <div id="fine" role="dialog" aria-labelledby="bravo" hidden>
     <div>
@@ -53,8 +62,54 @@
     </div>
   </div>
 </div>
+<div id="sfida" role="dialog" aria-modal="true" aria-labelledby="s-titolo" hidden>
+  <div>
+    <form id="s-form" data-passo="nome">
+      <h2 id="s-titolo">Sfida in due</h2>
+      <p>Ognuno dal suo telefono, stessi livelli e stessi nascondigli. Vince chi arriva prima in fondo.</p>
+      <label for="s-nome">Il tuo nome</label>
+      <input id="s-nome" maxlength="14" autocomplete="given-name" placeholder="Per esempio Fede">
+      <fieldset id="s-lunghezza">
+        <legend>Quanti livelli?</legend>
+        <label><input type="radio" name="lunghezza" value="5" checked>5</label>
+        <label><input type="radio" name="lunghezza" value="10">10</label>
+        <label><input type="radio" name="lunghezza" value="20">Tutti e 20</label>
+      </fieldset>
+      <button type="submit" id="s-crea">Crea la sfida</button>
+      <div id="s-codice"><label for="s-cod-in">Hai già un codice?</label><div><input id="s-cod-in" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="0ABCD"><button type="button" id="s-entra" class="chiaro">Entra</button></div></div>
+      <p id="s-stato" role="status"></p>
+      <button type="button" class="testo" data-chiudi>Annulla</button>
+    </form>
+    <div data-passo="attesa">
+      <h2>Invita l’altro giocatore</h2>
+      <a id="s-wa" class="wa" target="_blank" rel="noopener">Manda il link su WhatsApp</a>
+      <button id="s-copia" class="chiaro">Copia il link</button>
+      <p>Oppure fagli scrivere questo codice:</p>
+      <strong id="s-cod"></strong>
+      <p id="s-chi" role="status"></p>
+      <button id="s-via" disabled>Via!</button>
+      <button class="testo" data-chiudi>Annulla</button>
+    </div>
+    <div data-passo="ospite">
+      <h2>Ci siamo quasi</h2>
+      <img src="img/toon/sorriso.webp" alt="">
+      <p id="s-chi2" role="status"></p>
+      <button class="testo" data-chiudi>Esci</button>
+    </div>
+    <div data-passo="esito">
+      <img id="e-foto" alt="La Cami">
+      <h2 id="e-titolo"></h2>
+      <p id="e-testo"></p>
+      <button id="e-rivincita">Rivincita</button>
+      <p id="e-aspetta"></p>
+      <button class="testo" data-chiudi>Torna al menu</button>
+    </div>
+  </div>
+</div>
 <script src="js/disegni.js"></script>
+<script src="js/rimini.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/gioco.js"></script>
+<script src="js/sfida.js"></script>
 </body>
 </html>

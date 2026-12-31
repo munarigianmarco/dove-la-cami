@@ -2,7 +2,8 @@
 
 Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta in scene affollate.
 
-- Otto livelli, dal più facile al più difficile: spiaggia di Rimini, laghetto, mercato, torneo di frisbee, supermercato, Capodanno, casa nera nel bosco di castagni, raduno dei sosia. Folla e nascondiglio cambiano a ogni partita.
+- Venti livelli, dal più facile al più difficile, quasi tutti a Rimini: Ponte di Tiberio, Arco d'Augusto, Piazza Cavour, Borgo San Giuliano, Grand Hotel, porto canale, Tempio Malatestiano, Piazza Tre Martiri, anfiteatro, Castel Sismondo, Notte Rosa, Rimini in miniatura e altri. Folla e nascondiglio cambiano a ogni partita.
+- **Sfida in due** a distanza: stessi livelli e stessi nascondigli, vince chi arriva prima in fondo.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).
 - Cronometro, aiutino (+15 s), errori (+3 s), cani sosia, record salvati sul dispositivo.
 - Voci (`audio/`): "Dov'è la Cami?" all'inizio, "Cami!" e "Camilla!" ogni 5-9 secondi, una voce apposta quando tocchi un sosia, "Eccola la Cami!" quando la trovi. Musica originale di sottofondo. Voci e musica si spengono separatamente.
@@ -13,9 +14,12 @@ Non serve installare niente: è una pagina statica.
 
 - `js/disegni.js`: persone, animali e oggetti
 - `js/scene.js`: sfondi, contenuto delle scene, pose della Cami e scelta del nascondiglio
+- `js/rimini.js`: monumenti e personaggi di Rimini
+- `js/sfida.js`: sfida in due. I telefoni si scambiano nome, livello e tempo tramite un server MQTT pubblico e gratuito (elenco in cima al file); niente viene salvato dal gioco
+- `js/lib/mqtt.min.js`: libreria [MQTT.js](https://github.com/mqttjs/MQTT.js), licenza MIT
 - `js/gioco.js`: menu, zoom, tocchi e punteggio
 - `img/foto` e `img/toon`: la Cami e i sosia nei due stili
 
-**Aggiungere una scena:** in `js/scene.js` copia un blocco dell'elenco `SCENE` e cambia sfondo e contenuto; `grande`, `sosia` e `coperta` regolano la difficoltà.
+**Aggiungere una scena:** in `js/scene.js` copia un blocco dell'elenco `SCENE` e cambia sfondo e contenuto; la difficoltà dipende dalla posizione nell'elenco.
 
 **Provarlo sul computer:** `python -m http.server` nella cartella, poi apri http://localhost:8000

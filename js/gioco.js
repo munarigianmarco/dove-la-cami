@@ -28,7 +28,7 @@
     zitto(); const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = b; g.gain.value = volume; s.connect(g).connect(audio.destination); s.start(); inCorso = s; abbassa(b.duration); (window.CAMI.voci ??= []).push(nome);
   }
   // La musica si abbassa quando parla qualcuno e poi risale.
-  const VOLUME = .3;
+  const VOLUME = .13;
   function abbassa(d) { if (!volMusica) return; const g = volMusica.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(VOLUME * .35, t, .06); g.setTargetAtTime(VOLUME, t + d, .3); }
   async function musica() {
     const mio = turno; if (!audio || senzaMusica || brano) return; const b = await suoni.musica; if (!b || senzaMusica || brano || mio !== turno || $('gioco').hidden) return;
@@ -55,7 +55,11 @@
   for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
   for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
   mostraStile();
-  const anteprime = carica('toon').then(async im => { for (const s of SCENE) { const comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .38); await new Promise(f => setTimeout(f)); } });
+  // Le anteprime si disegnano solo quando la scheda sta per comparire, una alla volta.
+  const coda = []; let alLavoro = false;
+  async function lavora() { if (alLavoro) return; alLavoro = true; const im = await carica('toon'); while (coda.length) { const s = coda.shift(), comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .38); await new Promise(f => setTimeout(f, 10)); } alLavoro = false; }
+  const occhio = new IntersectionObserver(v => { for (const e of v) if (e.isIntersecting) { occhio.unobserve(e.target); coda.push(SCENE.find(s => 's-' + s.id === e.target.id)); } lavora(); }, { rootMargin: '300px' });
+  for (const s of SCENE) occhio.observe($('s-' + s.id));
 
   /* ---------- vista ---------- */
   const tela = $('tela'), c = tela.getContext('2d'), mondo = document.createElement('canvas');
@@ -83,43 +87,45 @@
   const buio = (x, y, q, a) => { c.fillStyle = `rgba(30,12,24,${a})`; c.beginPath(); c.rect(0, 0, W, H); c.moveTo(x + q, y); c.arc(x, y, q, 0, Math.PI * 2); c.fill('evenodd'); };
 
   /* ---------- partita ---------- */
-  async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0) {
-    const mio = ++turno; accendi(); zitto(); partita = null; effetti = [];
+  async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0, opz = {}) {
+    const st = opz.stile || stile;
+    const mio = ++turno; accendi(); zitto(); partita = null; fermo = 0; effetti = [];
     $('menu').hidden = true; $('gioco').hidden = false; $('fine').hidden = true; $('attesa').hidden = false; $('titolo').textContent = scena.nome; $('tempo').textContent = '0:00'; avviso('');
     scrollTo(0, 0);
     try {
-      const im = await carica(stile); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
+      const im = await carica(st); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
       const comp = componi(scena, seme, im); dipingi(mondo, scena, seme, comp, 2);
-      const g = partita = { scena, seme, stile, comp, secondi: prima, aiuti: 0, trovata: false };
+      const g = partita = { scena, seme, stile: st, comp, secondi: prima, aiuti: 0, trovata: false };
       prossima = pausa(); ultima = 'dove'; musica(); voce('dove', .9, () => partita === g && !g.trovata);
-    } catch { delete cache[stile]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
-    $('attesa').hidden = true; $('chi').src = `img/${stile}/sorriso.webp`;
+    } catch { delete cache[st]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
+    $('attesa').hidden = true; $('chi').src = `img/${st}/sorriso.webp`;
     v.z = 0; v.x = W / 2; v.y = H / 2; misura(); if (matchMedia('(max-width:700px)').matches) zoom(1.25);
-    avviso(prima ? '' : 'Trascina, ingrandisci e tocca la Cami');
+    avviso(prima || CAMI.gara ? '' : 'Trascina, ingrandisci e tocca la Cami');
   }
-  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { partita.secondi++; $('tempo').textContent = tempo(partita.secondi); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
+  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { if (CAMI.gara) partita.secondi = CAMI.gara.secondi(); else partita.secondi++; $('tempo').textContent = tempo(partita.secondi); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
 
   let tAvviso; function avviso(t, resta) { clearTimeout(tAvviso); $('avviso').textContent = t; $('avviso').hidden = !t; if (t && !resta) tAvviso = setTimeout(() => $('avviso').hidden = true, 2600); }
 
+  let fermo = 0; // nella sfida gli errori non costano tempo ma bloccano i tocchi
   function dentro(p, x, y, m) { return x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + m; }
   function tocca(sx, sy) {
-    if (!partita || partita.trovata) return; const [x, y] = aMondo(sx, sy), m = Math.min(14, 10 / v.z);
+    if (!partita || partita.trovata) return; if (Date.now() < fermo) return avviso('Ancora un attimo…'); const [x, y] = aMondo(sx, sy), m = Math.min(14, 10 / v.z);
     if (dentro(partita.comp.cami, x, y, m)) return trovata();
     const s = partita.comp.sosia.find(p => dentro(p, x, y, 0));
-    partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi);
+    const pena = CAMI.gara ? 'Fermo 2 secondi' : '+3 secondi'; if (CAMI.gara) fermo = Date.now() + 2000; else partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi);
     if (s) { voce('sosia', 1); prossima = Math.max(prossima, 5); }
-    avviso(s ? 'È un sosia! La Cami è nera. +3 secondi' : 'Qui non c’è. +3 secondi');
+    avviso(s ? `È un sosia! La Cami è nera. ${pena}` : `Qui non c’è. ${pena}`);
     effetti.push({ dura: 450, fn: t => { const q = 12 / v.z; c.globalAlpha = 1 - t; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - q, y - q * k); c.lineTo(x + q, y + q * k); c.lineWidth = 6 / v.z; c.strokeStyle = '#d3202f'; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1; } }); disegna();
   }
   function aiuto() {
-    if (!partita || partita.trovata) return; const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
-    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi);
+    if (!partita || partita.trovata) return; if (CAMI.gara) { if (Date.now() < fermo) return avviso('Ancora un attimo…'); fermo = Date.now() + 8000; } const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
+    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; if (!CAMI.gara) partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi);
     v.z = v.min; limita(); if (tela.clientWidth < 700) { v.x = x; v.y = y; limita(); }
-    avviso('È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
+    avviso(CAMI.gara ? 'È in questa zona. Fermo 8 secondi' : 'È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
   }
   function trovata() {
     const g = partita, p = g.comp.cami, y = p.y - p.h / 2, q = Math.max(p.w, p.h) * .72; g.trovata = true; avviso(''); voce('eccola', 1);
-    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !vecchio || g.secondi < vecchio; if (nuovo) memoria.scrivi(k, g.secondi);
+    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !CAMI.gara && (!vecchio || g.secondi < vecchio); if (nuovo) memoria.scrivi(k, g.secondi);
     const da = { ...v }, z = Math.max(v.min, Math.min(tela.clientWidth, tela.clientHeight) / (q * 5)), r = caso(g.seme);
     const pezzetti = Array.from({ length: calmo ? 0 : 70 }, () => ({ a: r() * 6.28, d: tra(r, 40, 190), q: tra(r, 2, 5), f: uno(r, ['#d3202f', '#f7d038', '#fff', '#3f9c5a', '#2f86c9']) }));
     effetti = [{ dura: calmo ? 1 : 1300, resta: true, fn: t => {
@@ -127,9 +133,15 @@
       buio(p.x, y, q, .62 * s); cerchio(p.x, y, q, '#fff3df', 4); cerchio(p.x, y, q + 5, '#d3202f', 6);
       for (const o of pezzetti) { const u = 1 - (1 - t) ** 2; c.fillStyle = o.f; c.globalAlpha = 1 - t; c.fillRect(p.x + Math.cos(o.a) * o.d * u, y + Math.sin(o.a) * o.d * u + 60 * t * t, o.q, o.q * 1.6); } c.globalAlpha = 1;
     } }]; disegna(); if (!calmo) setTimeout(disegna, 1320);
+    if (CAMI.gara) return CAMI.gara.trovata();
     setTimeout(() => { if (partita !== g) return; $('foto').src = `img/${g.stile}/busto.webp`; $('ris').textContent = tempo(g.secondi); $('rec').textContent = nuovo ? (vecchio ? `Nuovo record! Prima era ${tempo(vecchio)}` : 'Primo record in questa scena') : `Il record è ${tempo(vecchio)}`; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }, calmo ? 700 : 1700);
   }
-  function menu() { turno++; zitto(); fermaMusica(); partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile(); }
+  function ferma() { turno++; partita = null; $('attesa').hidden = true; avviso(''); }
+  let uscita = 0;
+  function menu() {
+    if (CAMI.gara) { if (Date.now() - uscita > 3000) { uscita = Date.now(); return avviso('Tocca ancora per abbandonare la sfida'); } CAMI.gara.esci(); }
+    turno++; zitto(); fermaMusica(); partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile();
+  }
   $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
   $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
   $('ancora').onclick = () => gioca(partita.scena);
@@ -152,7 +164,7 @@
   new ResizeObserver(() => { if (partita) misura(); }).observe(tela);
 
   // se la pagina si aggiorna da sola, riprende la partita in corso
-  const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
+  const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata && !CAMI.gara ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
   hot?.ready?.(d => { const s = SCENE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
-  window.CAMI = { voci: [], prova: () => prossima = 0, stato: () => partita, suona: () => !!brano && audio.state, vista: v, anteprime }; // utile per le prove
+  window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && audio.state, vista: v }; // utile per le prove
 }

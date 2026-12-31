@@ -75,3 +75,38 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [aria-pressed=true] > svg .no, [aria-pressed=false] > svg .si { display: none; }
 #muto[aria-pressed=false], #musica[aria-pressed=false] { background: #d9c8b4; }
+
+/* ---------- sfida in due ---------- */
+#apri-sfida { width: 100%; margin-top: 12px; min-height: 54px; background: var(--crema); color: var(--rosso); font: 400 23px 'Lilita One', sans-serif; }
+#sfida { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(42,20,32,.72); }
+#sfida > div { width: min(400px, 100%); max-height: 100%; overflow: auto; padding: 24px 22px 12px; text-align: center; background: var(--crema); color: var(--scuro); border-radius: 28px; border: 6px solid var(--rosso); }
+#sfida h2 { margin-bottom: 12px; font-size: 34px; color: var(--rosso); overflow-wrap: anywhere; }
+#sfida p { margin: 8px 0 14px; }
+#sfida label, #sfida legend { display: block; text-align: left; font-weight: 800; padding: 0; }
+#sfida input:not([type=radio]) { width: 100%; min-height: 50px; margin: 4px 0 14px; padding: 0 14px; font: 800 18px Nunito, sans-serif; color: var(--scuro); background: #fff; border: 3px solid var(--scuro); border-radius: 14px; }
+#sfida input:focus-visible { outline: 4px solid var(--giallo); }
+#sfida fieldset { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 6px; margin: 0 0 16px; padding: 0; border: 0; }
+#sfida fieldset label { position: relative; display: grid; place-items: center; min-height: 48px; border: 3px solid var(--scuro); border-radius: 14px; cursor: pointer; }
+#sfida fieldset label:has(:checked) { background: var(--giallo); }
+#sfida fieldset label:has(:focus-visible) { outline: 4px solid var(--rosso); outline-offset: 2px; }
+#sfida fieldset input { position: absolute; opacity: 0; }
+#sfida button, .wa { display: grid; place-items: center; width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 12px; background: var(--rosso); color: #fff; }
+.wa { background: #12803f; border-radius: 14px; font-weight: 800; text-decoration: none; }
+#sfida .chiaro { background: var(--giallo); color: var(--scuro); overflow-wrap: anywhere; }
+#sfida .testo { min-height: 44px; margin: 0; background: none; color: var(--scuro); }
+#sfida button:disabled { background: #d9c8b4; color: #5c4a50; cursor: default; }
+#s-codice > div { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+#s-codice button, #s-codice input { margin-top: 4px !important; }
+#s-cod-in { text-transform: uppercase; }
+#s-cod { display: block; font: 400 44px/1 'Lilita One', sans-serif; letter-spacing: .08em; }
+#s-stato:empty { display: none; }
+#s-stato.errore { color: #a3161f; font-weight: 800; }
+#s-chi, #s-chi2 { font-weight: 800; }
+#sfida img { height: 170px; max-width: 100%; object-fit: contain; }
+#corsa { position: absolute; top: 68px; left: 10px; right: 10px; max-width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; pointer-events: none; }
+#corsa > div { --p: 0; display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; border: 3px solid var(--scuro); border-radius: 13px; font-size: 15px; background: linear-gradient(90deg, var(--giallo) calc(var(--p) * 100%), var(--crema) 0); }
+#c-lui { --giallo: #ff9a8a; }
+#corsa b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#corsa i { font: 800 15px/1.5 Nunito, sans-serif; }
+.in-gara #avviso { top: 116px; }
+#conto { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: var(--rosso); color: var(--crema); font: 400 clamp(110px, 34vw, 240px)/1 'Lilita One', sans-serif; }
