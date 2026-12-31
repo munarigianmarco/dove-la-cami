@@ -1,7 +1,7 @@
 // Menu, zoom, tocchi, cronometro e schermata finale.
 {
   const $ = id => document.getElementById(id);
-  const NOMI = [...Object.keys(POSE), ...SOSIA];
+  const NOMI = [...Object.keys(POSE), ...SOSIA, ...SOSIA_DIFFICILI];
   const memoria = { leggi(k) { try { return JSON.parse(localStorage.getItem('cami-' + k)); } catch { return null; } }, scrivi(k, v) { try { localStorage.setItem('cami-' + k, JSON.stringify(v)); } catch { } } };
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const cache = {};
@@ -14,24 +14,36 @@
 
   /* ---------- voci ---------- */
   // "dove" apre la partita, "eccola" festeggia il ritrovamento, le altre arrivano ogni tanto mentre si cerca.
-  const VOCI = ['dove', 'cami', 'camilla', 'eccola'], suoni = {};
-  let audio = null, inCorso = null, muto = memoria.leggi('muto') === true, prossima = 0, ultima = '';
+  const VOCI = ['dove', 'cami', 'camilla', 'eccola', 'sosia'], suoni = {}, GIRO = 73.846; // durata esatta del giro di musica
+  let brano = null, volMusica = null, senzaMusica = memoria.leggi('musica') === false;
+  let turno = 0, audio = null, inCorso = null, muto = memoria.leggi('muto') === true, prossima = 0, ultima = '';
   // I telefoni permettono l'audio solo dopo un tocco: per questo si accende da qui.
   function accendi() {
-    if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); for (const n of VOCI) suoni[n] = fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => audio.decodeAudioData(b, ok, no))).catch(() => null); }
+    if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); for (const n of [...VOCI, 'musica']) suoni[n] = fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => audio.decodeAudioData(b, ok, no))).catch(() => null); }
     if (audio.state !== 'running') audio.resume?.().catch(() => { });
   }
   function zitto() { try { inCorso?.stop(); } catch { } inCorso = null; }
   async function voce(nome, volume, valida = () => true) {
     if (!audio || muto) return; const b = await suoni[nome]; if (!b || muto || !valida()) return;
-    zitto(); const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = b; g.gain.value = volume; s.connect(g).connect(audio.destination); s.start(); inCorso = s; (window.CAMI.voci ??= []).push(nome);
+    zitto(); const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = b; g.gain.value = volume; s.connect(g).connect(audio.destination); s.start(); inCorso = s; abbassa(b.duration); (window.CAMI.voci ??= []).push(nome);
   }
-  const pausa = () => 12 + Math.floor(Math.random() * 13); // secondi tra una voce e l'altra
+  // La musica si abbassa quando parla qualcuno e poi risale.
+  const VOLUME = .3;
+  function abbassa(d) { if (!volMusica) return; const g = volMusica.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(VOLUME * .35, t, .06); g.setTargetAtTime(VOLUME, t + d, .3); }
+  async function musica() {
+    const mio = turno; if (!audio || senzaMusica || brano) return; const b = await suoni.musica; if (!b || senzaMusica || brano || mio !== turno || $('gioco').hidden) return;
+    brano = audio.createBufferSource(); volMusica = audio.createGain(); brano.buffer = b; brano.loop = true; brano.loopStart = .2; brano.loopEnd = .2 + GIRO; volMusica.gain.setValueAtTime(0, audio.currentTime); volMusica.gain.setTargetAtTime(VOLUME, audio.currentTime, .5); brano.connect(volMusica).connect(audio.destination); brano.start();
+  }
+  function fermaMusica() { try { brano?.stop(); } catch { } brano = volMusica = null; }
+  function mostraMusica() { $('musica').setAttribute('aria-pressed', !senzaMusica); $('musica').setAttribute('aria-label', senzaMusica ? 'Accendi la musica' : 'Spegni la musica'); }
+  $('musica').onclick = () => { senzaMusica = !senzaMusica; memoria.scrivi('musica', !senzaMusica); if (senzaMusica) fermaMusica(); else { accendi(); musica(); } mostraMusica(); };
+  mostraMusica();
+  const pausa = () => 5 + Math.floor(Math.random() * 5); // secondi tra una voce e l'altra
   function richiamo() { const n = uno(Math.random, ['cami', 'camilla', 'camilla', 'cami', 'dove'].filter(n => n !== ultima)), g = partita; ultima = n; voce(n, .55, () => partita === g && !g.trovata); }
   function mostraMuto() { $('muto').setAttribute('aria-pressed', !muto); $('muto').setAttribute('aria-label', muto ? 'Accendi le voci' : 'Spegni le voci'); }
   $('muto').onclick = () => { muto = !muto; memoria.scrivi('muto', muto); if (muto) zitto(); else accendi(); mostraMuto(); };
   mostraMuto(); addEventListener('pointerup', accendi); addEventListener('keyup', accendi);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) zitto(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); audio?.suspend?.().catch(() => { }); } else if (audio) accendi(); });
 
   /* ---------- menu ---------- */
   function mostraStile() {
@@ -39,11 +51,11 @@
     $('eroe').src = `img/${stile}/busto.webp`;
     for (const s of SCENE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${tempo(t)}` : 'Ancora da trovare'; }
   }
-  $('scene').innerHTML = SCENE.map(s => `<button class="scena" id="s-${s.id}"><canvas></canvas><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
+  $('scene').innerHTML = SCENE.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>Livello ${i + 1}</em><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
   for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
   for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
   mostraStile();
-  const anteprime = carica('toon').then(async im => { for (const s of SCENE) { const comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .45); await new Promise(f => setTimeout(f)); } });
+  const anteprime = carica('toon').then(async im => { for (const s of SCENE) { const comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .38); await new Promise(f => setTimeout(f)); } });
 
   /* ---------- vista ---------- */
   const tela = $('tela'), c = tela.getContext('2d'), mondo = document.createElement('canvas');
@@ -71,7 +83,6 @@
   const buio = (x, y, q, a) => { c.fillStyle = `rgba(30,12,24,${a})`; c.beginPath(); c.rect(0, 0, W, H); c.moveTo(x + q, y); c.arc(x, y, q, 0, Math.PI * 2); c.fill('evenodd'); };
 
   /* ---------- partita ---------- */
-  let turno = 0;
   async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0) {
     const mio = ++turno; accendi(); zitto(); partita = null; effetti = [];
     $('menu').hidden = true; $('gioco').hidden = false; $('fine').hidden = true; $('attesa').hidden = false; $('titolo').textContent = scena.nome; $('tempo').textContent = '0:00'; avviso('');
@@ -80,7 +91,7 @@
       const im = await carica(stile); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
       const comp = componi(scena, seme, im); dipingi(mondo, scena, seme, comp, 2);
       const g = partita = { scena, seme, stile, comp, secondi: prima, aiuti: 0, trovata: false };
-      prossima = pausa(); ultima = 'dove'; voce('dove', .9, () => partita === g && !g.trovata);
+      prossima = pausa(); ultima = 'dove'; musica(); voce('dove', .9, () => partita === g && !g.trovata);
     } catch { delete cache[stile]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
     $('attesa').hidden = true; $('chi').src = `img/${stile}/sorriso.webp`;
     v.z = 0; v.x = W / 2; v.y = H / 2; misura(); if (matchMedia('(max-width:700px)').matches) zoom(1.25);
@@ -96,6 +107,7 @@
     if (dentro(partita.comp.cami, x, y, m)) return trovata();
     const s = partita.comp.sosia.find(p => dentro(p, x, y, 0));
     partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi);
+    if (s) { voce('sosia', 1); prossima = Math.max(prossima, 5); }
     avviso(s ? 'È un sosia! La Cami è nera. +3 secondi' : 'Qui non c’è. +3 secondi');
     effetti.push({ dura: 450, fn: t => { const q = 12 / v.z; c.globalAlpha = 1 - t; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - q, y - q * k); c.lineTo(x + q, y + q * k); c.lineWidth = 6 / v.z; c.strokeStyle = '#d3202f'; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1; } }); disegna();
   }
@@ -117,7 +129,7 @@
     } }]; disegna(); if (!calmo) setTimeout(disegna, 1320);
     setTimeout(() => { if (partita !== g) return; $('foto').src = `img/${g.stile}/busto.webp`; $('ris').textContent = tempo(g.secondi); $('rec').textContent = nuovo ? (vecchio ? `Nuovo record! Prima era ${tempo(vecchio)}` : 'Primo record in questa scena') : `Il record è ${tempo(vecchio)}`; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }, calmo ? 700 : 1700);
   }
-  function menu() { turno++; zitto(); partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile(); }
+  function menu() { turno++; zitto(); fermaMusica(); partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile(); }
   $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
   $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
   $('ancora').onclick = () => gioca(partita.scena);
@@ -142,5 +154,5 @@
   // se la pagina si aggiorna da sola, riprende la partita in corso
   const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
   hot?.ready?.(d => { const s = SCENE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
-  window.CAMI = { voci: [], prova: () => prossima = 0, stato: () => partita, vista: v, anteprime }; // utile per le prove
+  window.CAMI = { voci: [], prova: () => prossima = 0, stato: () => partita, suona: () => !!brano && audio.state, vista: v, anteprime }; // utile per le prove
 }

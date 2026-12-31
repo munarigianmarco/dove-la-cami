@@ -25,12 +25,13 @@ header p { margin: 12px 0 20px; }
 
 section { padding: 36px max(24px, calc(50vw - 560px)) 48px; }
 section h2 { font-size: 34px; margin-bottom: 18px; }
-#scene { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.scena { padding: 0; overflow: hidden; background: var(--scuro); color: var(--crema); text-align: left; border-radius: 20px; }
+#scene { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.scena { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--scuro); color: var(--crema); text-align: left; border-radius: 20px; }
 .scena canvas { width: 100%; aspect-ratio: 4/3; display: block; background: #d9a58c; transition: transform .3s; }
 .scena:hover canvas { transform: scale(1.05); }
-.scena span { position: relative; display: block; padding: 12px 16px 14px; background: var(--scuro); }
-.scena b { display: block; font: 400 23px/1.1 'Lilita One', sans-serif; }
+.scena em { position: absolute; z-index: 1; top: 10px; left: 10px; padding: 3px 11px; border-radius: 10px; background: var(--giallo); color: var(--scuro); font: 800 14px/1.5 Nunito, sans-serif; }
+.scena span { position: relative; flex: 1; width: 100%; display: block; padding: 12px 16px 14px; background: var(--scuro); }
+.scena b { display: block; font: 400 21px/1.1 'Lilita One', sans-serif; }
 .scena i { font: 600 15px Nunito, sans-serif; color: var(--giallo); }
 .nota { margin: 18px 0 0; }
 
@@ -64,10 +65,13 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
   header p { margin: 8px 0 14px; }
   #eroe { height: 250px; margin-top: 14px; }
   section { padding: 26px 16px 36px; }
-  #scene { grid-template-columns: 1fr; }
-  .scena canvas { aspect-ratio: 16/9; object-fit: cover; }
+  #scene { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .scena canvas { aspect-ratio: 4/3; }
+  .scena span { padding: 10px 12px 12px; }
+  .scena b { font-size: 18px; }
   #titolo { font-size: 17px; }
 }
+@media (min-width: 701px) and (max-width: 980px) { #scene { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-#muto[aria-pressed=true] .no, #muto[aria-pressed=false] .si { display: none; }
-#muto[aria-pressed=false] { background: #d9c8b4; }
+[aria-pressed=true] > svg .no, [aria-pressed=false] > svg .si { display: none; }
+#muto[aria-pressed=false], #musica[aria-pressed=false] { background: #d9c8b4; }

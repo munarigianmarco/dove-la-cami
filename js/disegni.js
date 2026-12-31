@@ -46,7 +46,7 @@ const cappelli = {
   cilindro(c, r, x, y) { ret(c, x - 10, y - 32, 20, 22, 2, '#25222e'); ret(c, x - 17, y - 12, 34, 5, 2, '#25222e'); c.fillStyle = '#e2483d'; c.fillRect(x - 9, y - 17, 18, 4); },
   occhiali(c, r, x, y) { occhiali(c, x, y); },
 };
-const COPRI = { mare: ['paglia', 'occhiali', 'berretto'], citta: ['berretto', 'paglia', 'occhiali'], inverno: ['festa', 'lana', 'festa', 'cilindro'] };
+const COPRI = { mare: ['paglia', 'occhiali', 'berretto'], citta: ['berretto', 'paglia', 'occhiali'], inverno: ['festa', 'lana', 'festa', 'cilindro'], bosco: ['lana', 'lana', 'berretto', 'paglia'] };
 const BRACCIA = [[[14, -64], [25, -50], [20, -34]], [[14, -64], [28, -72], [26, -92]], [[14, -64], [27, -54], [14, -44]], [[14, -64], [27, -58], [38, -66]], [[14, -64], [22, -46], [22, -32]]];
 
 const persona = stile => (c, r) => {
@@ -156,3 +156,82 @@ function tavola(c, r) {
 function palloncini(c, r) { for (let i = 0; i < 5; i++) { const x = tra(r, -26, 26), y = -100 - i * 11; filo(c, [[0, -30], [x, y]], 1.2, INK, 0); ov(c, x, y - 14, 12, 15, uno(r, ['#e2483d', '#f7d038', '#2f86c9', '#e87aa8', '#25222e', '#6a53b5'])); punto(c, x - 4, y - 20, 2.6, 'rgba(255,255,255,.6)'); } persona('inverno')(c, r); }
 function pupazzo(c, r) { ombra(c, 24); ov(c, 0, -22, 23, 22, '#fbfbff'); ov(c, 0, -56, 16, 16, '#fbfbff'); filo(c, [[-12, -43], [12, -43]], 6, '#e2483d'); pol(c, [[0, -57], [17, -53], [0, -51]], '#f0793a', 1.6); for (const [x, y] of [[-6, -61], [5, -61], [0, -28], [0, -17]]) punto(c, x, y, 2.2); cappelli.cilindro(c, r, 0, -58); }
 function pacchi(c, r) { ombra(c, 32); for (const [x, y, w, h] of [[-28, 0, 32, 28], [6, 0, 26, 22], [-14, -28, 26, 20]]) { ret(c, x, y - h, w, h, 2, uno(r, VIVI)); c.fillStyle = '#f7d038'; c.fillRect(x + w / 2 - 3, y - h + 1, 6, h - 2); ov(c, x + w / 2 - 5, y - h - 3, 5, 3.5, '#f7d038', 1.5); ov(c, x + w / 2 + 5, y - h - 3, 5, 3.5, '#f7d038', 1.5); } }
+
+/* ---------- laghetto ---------- */
+const chioma = (c, punti, f) => { for (const [x, y, q] of punti) ov(c, x, y, q, q * .92, f, 5); for (const [x, y, q] of punti) ov(c, x, y, q, q * .92, f, 0); };
+function pioppo(c, r) { ombra(c, 22); filo(c, [[0, 0], [0, -60]], 9, '#8a6a4a'); const f = uno(r, ['#4f9a4a', '#6aa84f', '#3f8a5a']); forma(c, f, c => { c.moveTo(0, -196); c.quadraticCurveTo(34, -110, 20, -44); c.quadraticCurveTo(0, -30, -20, -44); c.quadraticCurveTo(-34, -110, 0, -196); }); for (let i = 0; i < 7; i++) filo(c, [[-8 + (i % 3) * 8, -66 - i * 14], [-3 + (i % 3) * 8, -74 - i * 14]], 3, 'rgba(255,255,255,.3)', 0); }
+function cespuglio(c, r) { ombra(c, 34); chioma(c, [[-20, -14, 16], [18, -14, 17], [0, -24, 20]], uno(r, ['#4f9a4a', '#3f8a5a', '#7bb04f'])); if (r() < .5) for (let i = 0; i < 7; i++) punto(c, tra(r, -28, 28), tra(r, -34, -8), 3, '#fff6e6'); }
+function canne(c, r) { ombra(c, 18); for (let i = 0; i < 9; i++) { const x = -16 + i * 4, d = tra(r, -14, 14), h = tra(r, 60, 104); filo(c, [[x, 0], [x + d * .4, -h * .6], [x + d, -h]], 2.6, i % 2 ? '#5f9a45' : '#87b152', .8); if (i % 3 === 1) filo(c, [[x + d, -h], [x + d * 1.1, -h - 15]], 5, '#7a4b25', 1.4); } }
+function staccionata(c) { ombra(c, 60); for (const x of [-44, 0, 44]) { ret(c, x - 6, -50, 12, 50, 4, '#b98b5a'); ov(c, x, -49, 6, 3, '#dcb585', 1.6); } filo(c, [[-60, -32], [60, -30]], 9, '#cfa06b'); filo(c, [[-60, -14], [60, -12]], 9, '#cfa06b'); }
+function anatra(c, r) { const m = r() < .5; ombra(c, 14); forma(c, m ? '#c9c3b8' : '#a9794c', c => { c.moveTo(-20, -18); c.quadraticCurveTo(-8, -12, 4, -20); c.quadraticCurveTo(18, -12, 12, -4); c.quadraticCurveTo(-4, 2, -16, -6); c.closePath(); }); filo(c, [[8, -14], [10, -24]], 7, m ? '#2f7a55' : '#a9794c', 2); ov(c, 11, -28, 7, 6.5, m ? '#2f7a55' : '#a9794c', 2); pol(c, [[17, -30], [27, -27], [17, -25]], '#f2a51f', 1.6); punto(c, 13, -30, 1.5); }
+function panchina(c, r) { ombra(c, 48); for (const x of [-34, 34]) filo(c, [[x, 0], [x, -44]], 4, '#4b475b', 1.6); if (r() < .7) { c.save(); c.translate(tra(r, -16, 16), -12); persona('citta')(c, r); c.restore(); } ret(c, -44, -24, 88, 8, 2, '#b5733f'); ret(c, -44, -42, 88, 6, 2, '#b5733f'); }
+function sasso(c, r) { ombra(c, 20); forma(c, uno(r, ['#a5a0ad', '#8b8794', '#c0b8b0', '#4a4552']), c => { c.moveTo(-20, 0); c.quadraticCurveTo(-24, -18, -6, -22); c.quadraticCurveTo(16, -26, 21, -8); c.lineTo(18, 0); c.closePath(); }); filo(c, [[-8, -15], [2, -17]], 2.5, 'rgba(255,255,255,.5)', 0); }
+function pescatore(c, r) { filo(c, [[34, -58], [64, -128]], 2.6, '#8a5a2c', 1); filo(c, [[64, -128], [76, -30]], 1, '#eee', 0); persona('citta')(c, r); ret(c, 26, -20, 18, 20, 2, '#5b6b78'); }
+
+/* ---------- torneo di frisbee ---------- */
+const disco = (c, x, y, f, k = 1) => { ov(c, x, y, 13 * k, 4.6 * k, f, 2); ov(c, x, y - 1, 7 * k, 2 * k, 'rgba(255,255,255,.6)', 0); };
+function giocatore(c, r) {
+  const p = uno(r, PELLE), m = uno(r, ['#e2483d', '#2f86c9', '#f7d038', '#25222e', '#3f9c5a', '#f4f0e6']), n = 1 + Math.floor(r() * 98), t = r();
+  ombra(c, 24); filo(c, [[-6, -36], [-15, -20], [-12, -3]], 8, p); filo(c, [[6, -36], [18, -22], [26, -6]], 8, p); ret(c, -18, -6, 13, 7, 3, '#33283a'); ret(c, 21, -9, 13, 7, 3, '#33283a');
+  filo(c, [[-13, -64], [-27, -58], [-30, -76]], 7, p); ret(c, -15, -44, 30, 18, 4, uno(r, ['#25222e', '#f4f0e6', '#2e3f6e'])); ret(c, -15, -71, 30, 32, 8, m);
+  c.fillStyle = m === '#f4f0e6' || m === '#f7d038' ? INK : '#fff'; c.font = '800 16px Nunito, Arial'; c.textAlign = 'center'; c.save(); if (c.getTransform().a < 0) c.scale(-1, 1); c.fillText(n, 0, -50); c.restore();
+  if (t < .5) { filo(c, [[13, -64], [30, -70], [42, -84]], 7, p); disco(c, 50, -90, uno(r, ['#fff', '#f7d038', '#ff8a5c'])); } else filo(c, [[13, -64], [24, -80], [22, -100]], 7, p);
+  testa(c, r, 0, -84, p, r() < .45 ? cappelli.berretto : null);
+}
+function gazebo(c, r) { const f = uno(r, ['#e2483d', '#2f86c9', '#f4f0e6', '#3f9c5a']); ombra(c, 62); for (const x of [-54, 54]) filo(c, [[x, 0], [x, -90]], 4, '#e9e2d3'); if (r() < .8) { c.save(); c.translate(-18, -4); persona('mare')(c, r); c.restore(); } ret(c, -30, -26, 70, 7, 2, '#fff6e6'); pol(c, [[-62, -88], [62, -88], [0, -134]], f); for (let i = 0; i < 6; i++) pol(c, [[-62 + i * 20.7, -88], [-41.300 + i * 20.7, -88], [-51.600 + i * 20.7, -76]], i % 2 ? f : '#fff6e6', 1.8); }
+function cono(c) { ombra(c, 12); pol(c, [[-11, -2], [11, -2], [3, -30], [-3, -30]], '#f0793a'); c.fillStyle = '#fff'; c.fillRect(-6, -18, 12, 5); ret(c, -15, -5, 30, 5, 2, '#f0793a'); }
+function borsone(c, r) { ombra(c, 28); forma(c, null, c => c.arc(0, -20, 13, Math.PI, 0), 4); ret(c, -28, -24, 56, 24, 10, uno(r, ['#25222e', '#2e2a38', '#e2483d', '#2f86c9'])); filo(c, [[-14, -22], [-14, -2]], 3, '#f4f0e6', 0); filo(c, [[14, -22], [14, -2]], 3, '#f4f0e6', 0); }
+function dischi(c, r) { ombra(c, 16); for (let i = 0; i < 6; i++) disco(c, tra(r, -2, 2), -5 - i * 5, uno(r, VIVI), 1.2); }
+function bandiera(c, r) { ombra(c, 10); filo(c, [[0, 0], [0, -150]], 4, '#e9e2d3', 1.6); forma(c, uno(r, VIVI), c => { c.moveTo(0, -150); c.quadraticCurveTo(38, -140, 30, -40); c.quadraticCurveTo(18, -70, 0, -60); c.closePath(); }); disco(c, 14, -104, '#fff', .8); }
+
+/* ---------- supermercato ---------- */
+function scaffale(c, r) {
+  ombra(c, 72); ret(c, -70, -128, 140, 128, 3, '#d5dbe3'); const f = uno(r, ['#e2483d', '#2f86c9', '#3f9c5a']);
+  for (let j = 0; j < 3; j++) { const y = -8 - j * 38; ret(c, -66, y - 32, 132, 33, 1, '#77808f', 1.6); for (let x = -62; x < 58;) { const w = tra(r, 9, 17), h = tra(r, 16, 28), k = uno(r, VIVI), t = r(); if (t < .5) ret(c, x, y - h, w, h, 2, k, 1.6); else if (t < .75) { ret(c, x, y - h + 6, w, h - 6, 3, k, 1.6); ret(c, x + w / 2 - 2, y - h, 4, 6, 1, '#fff6e6', 1.4); } else ov(c, x + w / 2, y - 8, w / 2, 8, k, 1.6); x += w + 1; } ret(c, -68, y, 136, 5, 1, '#fff6e6', 1.6); }
+  ret(c, -72, -140, 144, 14, 3, f);
+}
+function carrello(c, r) { ombra(c, 38); for (let i = 0; i < 7; i++) ret(c, tra(r, -26, 14), tra(r, -72, -56), tra(r, 11, 18), 26, 3, uno(r, VIVI), 1.8); pol(c, [[-36, -58], [36, -52], [28, -20], [-26, -20]], 'rgba(225,232,240,.75)'); for (let i = 1; i < 6; i++) filo(c, [[-36 + i * 12, -57 + i], [-26 + i * 9, -20]], 1.4, '#77808f', 0); filo(c, [[-30, -40], [33, -37]], 1.4, '#77808f', 0); filo(c, [[-48, -68], [-36, -58], [-26, -20], [-28, -10], [28, -10]], 3.4, '#8b94a3', 1.4); ov(c, -24, -4, 5, 5, '#33283a', 1.6); ov(c, 24, -4, 5, 5, '#33283a', 1.6); filo(c, [[-54, -69], [-43, -68]], 5, '#e2483d', 1.6); }
+function cestinoRosso(c, r) { ombra(c, 26); c.save(); c.rotate(-.1); pol(c, [[-27, -48], [27, -48], [20, 0], [-20, 0]], '#e23a3f'); pol(c, [[-23, -46], [23, -46], [19, -26], [-19, -26]], uno(r, ['#7a3fa8', '#a066cc', '#5a2f80'])); if (r() < .7) { const f = uno(r, ['#25222e', '#2e2a38', '#6f452e']); ov(c, 0, -40, 13, 11, f); } pol(c, [[-26, -32], [26, -32], [20, 0], [-20, 0]], '#e23a3f'); for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) ov(c, -14 + i * 7, -21 + j * 10, 2.4, 3, '#8d1c28', 0); c.restore(); }
+function lattine(c, r) { ombra(c, 44); const f = uno(r, ['#e2483d', '#2f86c9', '#f2a51f', '#3f9c5a']); for (let j = 0; j < 5; j++) for (let i = 0; i < 5 - j; i++) { const x = -42 + i * 17 + j * 8.5, y = -j * 20; ret(c, x, y - 20, 16, 20, 3, f, 1.8); c.fillStyle = '#fff6e6'; c.fillRect(x + 1, y - 14, 14, 7); } }
+function bancoFrigo(c, r) { ombra(c, 70); ret(c, -66, -40, 132, 40, 5, '#eaf2f7'); for (let i = 0; i < 9; i++) ret(c, -60 + i * 13.5, -52 - (i % 2) * 4, 13, 18, 2, uno(r, ['#fff6e6', '#7fc8e8', '#f7a7c0', '#e2483d', '#f7d038']), 1.6); ret(c, -68, -42, 136, 10, 3, '#9fc4d8'); c.fillStyle = '#2f86c9'; c.fillRect(-62, -18, 124, 6); }
+function registratore(c, r) { ombra(c, 66); c.save(); c.translate(24, -18); persona('citta')(c, r); c.restore(); ret(c, -64, -44, 128, 44, 3, '#c9d0da'); ret(c, -64, -50, 84, 9, 2, '#33283a'); for (let i = 0; i < 4; i++) ret(c, -56 + i * 18, -64, 12, 14, 2, uno(r, VIVI), 1.6); ret(c, 34, -72, 24, 22, 3, '#33283a'); ret(c, 37, -69, 18, 12, 1, '#9df08a', 1.4); }
+function offerta(c, r) { ombra(c, 12); filo(c, [[0, 0], [0, -70]], 4, '#77808f', 1.6); ret(c, -26, -112, 52, 44, 5, uno(r, ['#f7d038', '#e2483d'])); c.save(); if (c.getTransform().a < 0) c.scale(-1, 1); c.fillStyle = INK; c.font = '900 21px Nunito, Arial'; c.textAlign = 'center'; c.fillText(uno(r, ['3x2', '-50%', '1€', '-30%']), 0, -83); c.restore(); }
+
+/* ---------- bosco di castagni ---------- */
+const AUTUNNO = ['#c9702a', '#d9922e', '#b5521f', '#a8842c', '#8f7a2a', '#e0a83a'];
+function castagno(c, r) {
+  ombra(c, 36); const f = uno(r, AUTUNNO), s = tra(r, -10, 10);
+  forma(c, '#5b4030', c => { c.moveTo(-20, 2); c.quadraticCurveTo(-10, -30, -11 + s * .4, -92); c.lineTo(-34 + s, -132); c.lineTo(-24 + s, -136); c.lineTo(s, -108); c.lineTo(22 + s, -140); c.lineTo(32 + s, -134); c.lineTo(12 + s * .4, -90); c.quadraticCurveTo(10, -30, 22, 2); c.closePath(); });
+  filo(c, [[-4, -14], [-3, -50]], 2.4, '#3d2a20', 0); filo(c, [[5, -30], [4, -78]], 2.4, '#3d2a20', 0); if (r() < .35) ov(c, 1, -56, 6, 9, '#211820');
+  chioma(c, [[-40 + s, -146, 27], [38 + s, -148, 28], [-16 + s, -176, 31], [20 + s, -182, 29], [s, -146, 26]], f);
+  for (let i = 0; i < 16; i++) { const x = s + tra(r, -54, 54), y = tra(r, -196, -132); ov(c, x, y, 6, 2.6, uno(r, AUTUNNO), 0); }
+  for (let i = 0; i < 4; i++) ov(c, s + tra(r, -46, 46), tra(r, -184, -134), 5, 5, '#b9c04a', 1.6);
+}
+function ricciCastagne(c, r) { for (let k = 0; k < 3; k++) { const x = -17 + k * 17, y = -8 - (k % 2) * 5; for (let a = 0; a < 6.2; a += .45) filo(c, [[x + Math.cos(a) * 8, y + Math.sin(a) * 7], [x + Math.cos(a) * 13, y + Math.sin(a) * 11]], 1.7, '#7d8a2c', 0); ov(c, x, y, 9, 8, '#a5ad3e', 1.8); ov(c, x, y, 5.5, 4.5, '#6b3218', 1.5); punto(c, x - 1.5, y - 1.5, 1.3, '#e8c39a'); } }
+function funghi(c, r) { ombra(c, 15); const f = uno(r, ['#b5723a', '#8a4e28', '#c0392f']); for (const [x, k] of [[-9, .8], [8, 1.1]]) { ret(c, x - 4 * k, -17 * k, 8 * k, 17 * k, 3, '#f1e2c8', 2); forma(c, f, c => { c.ellipse(x, -16 * k, 13 * k, 12 * k, 0, Math.PI, 0); c.closePath(); }, 2); if (f === '#c0392f') for (const d of [-6, 0, 6]) punto(c, x + d * k, (-21 - (d ? 0 : 3)) * k, 1.8, '#fff'); } }
+function foglie(c, r) { for (let i = 0; i < 26; i++) { const x = tra(r, -32, 32), y = -tra(r, 0, 20) * (1 - Math.abs(x) / 36); c.save(); c.translate(x, y); c.rotate(r() * 6); ov(c, 0, 0, 8, 3.4, uno(r, AUTUNNO), 1.2); c.restore(); } }
+function catasta(c, r) { ombra(c, 50); for (let j = 0; j < 3; j++) for (let i = 0; i < 5 - j; i++) { const x = -42 + i * 21 + j * 10.5, y = -11 - j * 18, f = r() < .25; ov(c, x, y, 10.5, 10, f ? '#3a2c2a' : '#c99a62'); ov(c, x, y, 5.5, 5, f ? '#574340' : '#e0ba86', 1.2); } }
+function ceppo(c) { ombra(c, 24); forma(c, '#5b4030', c => { c.moveTo(-26, 0); c.quadraticCurveTo(-15, -10, -15, -28); c.lineTo(15, -28); c.quadraticCurveTo(15, -10, 26, 0); c.closePath(); }); ov(c, 0, -28, 15, 6, '#d6ab74'); ov(c, 0, -28, 8, 3, '#e8c998', 1.2); }
+function felce(c, r) { ombra(c, 22); const f = uno(r, ['#6f8f3a', '#4f7a3a', '#a8842c']); for (const a of [-1.25, -.75, -.25, .25, .75, 1.25]) { const X = Math.sin(a), Y = -Math.cos(a); filo(c, [[0, 0], [X * 22, Y * 26], [X * 42, Y * 34]], 2.4, f, 1); for (let t = .3; t < 1; t += .17) for (const d of [-1, 1]) ov(c, X * 42 * t + d * Y * 5, Y * 38 * t - d * X * 5, 5, 2.4, f, 0); } }
+function cinghiale(c, r) { ombra(c, 34); const f = uno(r, ['#2e2a38', '#3a302f', '#4a3a33']); for (const x of [-20, -10, 12, 20]) filo(c, [[x, -14], [x, -2]], 6, f, 2); forma(c, f, c => { c.moveTo(-32, -18); c.quadraticCurveTo(-32, -46, 0, -46); c.quadraticCurveTo(24, -48, 34, -30); c.lineTo(48, -20); c.lineTo(46, -11); c.quadraticCurveTo(24, -6, 14, -10); c.lineTo(-24, -10); c.quadraticCurveTo(-32, -10, -32, -18); }); pol(c, [[14, -42], [18, -56], [26, -42]], f); for (let i = 0; i < 6; i++) filo(c, [[-20 + i * 6, -44], [-23 + i * 6, -51]], 2, '#17141d', 0); ov(c, 46, -16, 4, 5, '#b78a86', 1.6); pol(c, [[36, -14], [40, -22], [41, -13]], '#fff', 1.4); punto(c, 29, -31, 2.6, '#fff'); punto(c, 29.6, -31, 1.5); }
+function scoiattolo(c) { ombra(c, 12); forma(c, '#b5521f', c => { c.moveTo(-6, -2); c.quadraticCurveTo(-28, -8, -20, -34); c.quadraticCurveTo(-14, -46, -4, -36); c.quadraticCurveTo(-14, -26, -4, -12); c.closePath(); }, 2); ov(c, 2, -11, 8, 11, '#c9702a', 2); ov(c, 6, -26, 7, 6.5, '#c9702a', 2); pol(c, [[2, -31], [3, -39], [8, -32]], '#c9702a', 1.6); punto(c, 8, -27, 1.5); ov(c, 11, -14, 4, 4, '#6b3218', 1.4); }
+function corvo(c) { ombra(c, 13); filo(c, [[2, -7], [2, 0]], 2, '#4b475b', .8); pol(c, [[-10, -9], [-28, -4], [-12, -16]], '#25222e', 2); ov(c, 0, -14, 14, 8, '#25222e', 2); ov(c, 12, -24, 7, 6.5, '#25222e', 2); pol(c, [[17, -26], [30, -22], [17, -20]], '#6b6675', 1.6); punto(c, 13, -25, 1.7, '#f7d038'); }
+function cestoCastagne(c, r) { ombra(c, 24); forma(c, null, c => c.ellipse(0, -22, 20, 26, 0, Math.PI, 0), 4); for (let i = 0; i < 10; i++) ov(c, tra(r, -17, 17), tra(r, -31, -24), 5.5, 4.6, '#7a3a1c', 1.4); pol(c, [[-24, -26], [24, -26], [18, 0], [-18, 0]], '#cf9a5b'); for (const y of [-18, -9]) filo(c, [[-20, y], [20, y]], 1.8, '#8a5a2c', 0); }
+function casaNera(c) {
+  ombra(c, 190); const L = '#2b2730', L2 = '#3c3743', T = '#1f1b24';
+  ret(c, 74, -262, 30, 130, 2, '#77707c'); ret(c, 69, -268, 40, 10, 2, '#5d5763'); for (const [x, y, q] of [[94, -288, 11], [106, -312, 15], [92, -342, 19]]) punto(c, x, y, q, 'rgba(240,235,240,.45)');
+  ret(c, -150, -128, 300, 122, 0, L); for (let y = -116; y < -8; y += 12) filo(c, [[-148, y], [148, y]], 2, L2, 0);
+  pol(c, [[-92, -128], [92, -128], [0, -222]], L); for (let y = -200; y < -130; y += 12) { const w = (y + 222) * .97; filo(c, [[-w, y], [w, y]], 2, L2, 0); }
+  pol(c, [[-172, -122], [-160, -138], [-88, -142], [0, -238], [88, -142], [160, -138], [172, -122], [86, -126], [0, -218], [-86, -126]], T);
+  for (let x = -150; x <= 150; x += 60) filo(c, [[x, -126], [x, -4]], 6, T, 1);
+  const vetro = (x, y, w, h) => { const g = c.createRadialGradient(x, y, 4, x, y, 60); g.addColorStop(0, 'rgba(255,205,90,.4)'); g.addColorStop(1, 'rgba(255,205,90,0)'); c.fillStyle = g; c.fillRect(x - 60, y - 60, 120, 120); ret(c, x - w / 2, y - h / 2, w, h, 2, '#ffd36b', 5); filo(c, [[x, y - h / 2], [x, y + h / 2]], 3, T, 0); filo(c, [[x - w / 2, y], [x + w / 2, y]], 3, T, 0); };
+  vetro(-90, -72, 46, 48); vetro(90, -72, 46, 48); vetro(0, -166, 34, 34);
+  ret(c, -24, -96, 48, 90, 3, '#7c2f28', 5); filo(c, [[0, -92], [0, -10]], 2, '#4e1a18', 0); punto(c, 14, -48, 3.5, '#f2c230'); forma(c, '#6f8f3a', c => { c.arc(0, -68, 10, 0, 6.2832); c.moveTo(5, -68); c.arc(0, -68, 5, 0, 6.2832, true); }, 1.6);
+  ret(c, -170, -10, 340, 12, 2, '#4b4148'); for (const x of [-162, -118, 118, 162]) filo(c, [[x, -10], [x, -44]], 5, T, 1); filo(c, [[-164, -42], [-116, -42]], 5, T, 1); filo(c, [[116, -42], [164, -42]], 5, T, 1); ret(c, -40, 0, 80, 9, 2, '#5d5259');
+}
+
+/* ---------- raduno ---------- */
+function cuccia(c, r) { const f = uno(r, ['#e2483d', '#2f86c9', '#f2a51f', '#3f9c5a']); ombra(c, 38); ret(c, -30, -44, 60, 44, 2, '#cf9a5b'); forma(c, '#25222e', c => { c.arc(0, -20, 15, Math.PI, 0); c.lineTo(15, 0); c.lineTo(-15, 0); c.closePath(); }); pol(c, [[-40, -42], [0, -76], [40, -42]], f); }
+function ciotola(c, r) { ombra(c, 18); for (let i = 0; i < 6; i++) ov(c, -10 + i * 4, -14 - (i % 2) * 3, 4, 3.4, '#8a4e28', 1.2); pol(c, [[-14, -13], [14, -13], [19, 0], [-19, 0]], uno(r, ['#e2483d', '#2f86c9', '#f7d038'])); }
+function osso(c) { filo(c, [[-12, -7], [12, -7]], 7, '#fff6e6'); for (const [x, y] of [[-14, -11], [-14, -3], [14, -11], [14, -3]]) ov(c, x, y, 5, 5, '#fff6e6', 2); ret(c, -12, -10.500, 24, 7, 0, '#fff6e6', 0); }
+function idrante(c) { ombra(c, 15); ret(c, -11, -38, 22, 38, 3, '#e2483d'); forma(c, '#e2483d', c => { c.arc(0, -38, 11, Math.PI, 0); c.closePath(); }); ret(c, -18, -28, 36, 9, 3, '#e2483d'); ov(c, 0, -23, 5, 5, '#f7d038', 1.8); ret(c, -14, -5, 28, 5, 1, '#b52a24'); }
