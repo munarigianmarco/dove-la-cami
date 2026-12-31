@@ -5,6 +5,7 @@ Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta
 - Tre scene: spiaggia di Rimini, mercato, Capodanno in piazza. Folla e nascondiglio cambiano a ogni partita.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).
 - Cronometro, aiutino (+15 s), errori (+3 s), cani sosia, record salvati sul dispositivo.
+- Voci (`audio/`): "Dov'è la Cami?" all'inizio, "Cami!" e "Camilla!" ogni 12-24 secondi, "Eccola la Cami!" quando la trovi. Si spengono con il pulsante dell'altoparlante.
 
 ## Com'è fatto
 

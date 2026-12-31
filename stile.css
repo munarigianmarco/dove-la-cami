@@ -69,3 +69,5 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
   #titolo { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#muto[aria-pressed=true] .no, #muto[aria-pressed=false] .si { display: none; }
+#muto[aria-pressed=false] { background: #d9c8b4; }
