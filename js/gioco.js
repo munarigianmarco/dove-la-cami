@@ -1,0 +1,124 @@
+// Menu, zoom, tocchi, cronometro e schermata finale.
+{
+  const $ = id => document.getElementById(id);
+  const NOMI = [...Object.keys(POSE), ...SOSIA];
+  const memoria = { leggi(k) { try { return JSON.parse(localStorage.getItem('cami-' + k)); } catch { return null; } }, scrivi(k, v) { try { localStorage.setItem('cami-' + k, JSON.stringify(v)); } catch { } } };
+  const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const cache = {};
+  let stile = memoria.leggi('stile') === 'toon' ? 'toon' : 'foto', partita = null;
+
+  function carica(st) {
+    return cache[st] ??= Promise.all(NOMI.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok([n, i]); i.onerror = no; i.src = `img/${st}/${n}.webp`; }))).then(Object.fromEntries);
+  }
+  const tempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  /* ---------- menu ---------- */
+  function mostraStile() {
+    for (const b of document.querySelectorAll('[data-stile]')) b.setAttribute('aria-pressed', b.dataset.stile === stile);
+    $('eroe').src = `img/${stile}/busto.webp`;
+    for (const s of SCENE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${tempo(t)}` : 'Ancora da trovare'; }
+  }
+  $('scene').innerHTML = SCENE.map(s => `<button class="scena" id="s-${s.id}"><canvas></canvas><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
+  for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
+  for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
+  mostraStile();
+  const anteprime = carica('toon').then(async im => { for (const s of SCENE) { const comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .45); await new Promise(f => setTimeout(f)); } });
+
+  /* ---------- vista ---------- */
+  const tela = $('tela'), c = tela.getContext('2d'), mondo = document.createElement('canvas');
+  const v = { x: W / 2, y: H / 2, z: 1, min: 1 };
+  let sporco = false, dpr = 1;
+  const disegna = () => { if (!sporco) { sporco = true; requestAnimationFrame(fotogramma); } };
+  function limita() {
+    const w = tela.clientWidth, h = tela.clientHeight; v.min = Math.max(w / W, h / H); v.z = Math.min(Math.max(v.z, v.min), Math.max(4, v.min * 3));
+    const a = w / 2 / v.z, b = h / 2 / v.z; v.x = Math.min(Math.max(v.x, a), W - a); v.y = Math.min(Math.max(v.y, b), H - b);
+  }
+  function misura() { dpr = Math.min(devicePixelRatio || 1, 2.5); tela.width = tela.clientWidth * dpr; tela.height = tela.clientHeight * dpr; limita(); disegna(); }
+  const aMondo = (x, y) => [v.x + (x - tela.clientWidth / 2) / v.z, v.y + (y - tela.clientHeight / 2) / v.z];
+  function zoom(f, x = tela.clientWidth / 2, y = tela.clientHeight / 2) { const [a, b] = aMondo(x, y); v.z *= f; limita(); const [d, e] = aMondo(x, y); v.x += a - d; v.y += b - e; limita(); disegna(); }
+
+  let effetti = [];
+  function fotogramma(ora) {
+    sporco = false; if (!partita) return;
+    const w = tela.clientWidth, h = tela.clientHeight;
+    c.setTransform(dpr * v.z, 0, 0, dpr * v.z, dpr * (w / 2 - v.x * v.z), dpr * (h / 2 - v.y * v.z));
+    c.imageSmoothingQuality = 'high'; c.drawImage(mondo, 0, 0, W, H);
+    effetti = effetti.filter(e => { const t = (ora - (e.da ??= ora)) / e.dura; if (t >= 1 && !e.resta) return false; e.fn(Math.min(t, 1)); return true; });
+    if (effetti.some(e => ora - e.da < e.dura)) disegna();
+  }
+  const cerchio = (x, y, q, col, l) => { c.beginPath(); c.arc(x, y, q, 0, 7); c.lineWidth = l; c.strokeStyle = col; c.stroke(); };
+  const buio = (x, y, q, a) => { c.fillStyle = `rgba(30,12,24,${a})`; c.beginPath(); c.rect(0, 0, W, H); c.moveTo(x + q, y); c.arc(x, y, q, 0, Math.PI * 2); c.fill('evenodd'); };
+
+  /* ---------- partita ---------- */
+  let turno = 0;
+  async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0) {
+    const mio = ++turno; partita = null; effetti = [];
+    $('menu').hidden = true; $('gioco').hidden = false; $('fine').hidden = true; $('attesa').hidden = false; $('titolo').textContent = scena.nome; $('tempo').textContent = '0:00'; avviso('');
+    scrollTo(0, 0);
+    try {
+      const im = await carica(stile); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
+      const comp = componi(scena, seme, im); dipingi(mondo, scena, seme, comp, 2);
+      partita = { scena, seme, stile, comp, secondi: prima, aiuti: 0, trovata: false };
+    } catch { delete cache[stile]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
+    $('attesa').hidden = true; $('chi').src = `img/${stile}/sorriso.webp`;
+    v.z = 0; v.x = W / 2; v.y = H / 2; misura(); if (matchMedia('(max-width:700px)').matches) zoom(1.25);
+    avviso(prima ? '' : 'Trascina, ingrandisci e tocca la Cami');
+  }
+  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { partita.secondi++; $('tempo').textContent = tempo(partita.secondi); } }, 1000);
+
+  let tAvviso; function avviso(t, resta) { clearTimeout(tAvviso); $('avviso').textContent = t; $('avviso').hidden = !t; if (t && !resta) tAvviso = setTimeout(() => $('avviso').hidden = true, 2600); }
+
+  function dentro(p, x, y, m) { return x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + m; }
+  function tocca(sx, sy) {
+    if (!partita || partita.trovata) return; const [x, y] = aMondo(sx, sy), m = Math.min(14, 10 / v.z);
+    if (dentro(partita.comp.cami, x, y, m)) return trovata();
+    const s = partita.comp.sosia.find(p => dentro(p, x, y, 0));
+    partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi);
+    avviso(s ? 'È un sosia! La Cami è nera. +3 secondi' : 'Qui non c’è. +3 secondi');
+    effetti.push({ dura: 450, fn: t => { const q = 12 / v.z; c.globalAlpha = 1 - t; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - q, y - q * k); c.lineTo(x + q, y + q * k); c.lineWidth = 6 / v.z; c.strokeStyle = '#d3202f'; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1; } }); disegna();
+  }
+  function aiuto() {
+    if (!partita || partita.trovata) return; const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
+    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi);
+    v.z = v.min; limita(); if (tela.clientWidth < 700) { v.x = x; v.y = y; limita(); }
+    avviso('È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
+  }
+  function trovata() {
+    const g = partita, p = g.comp.cami, y = p.y - p.h / 2, q = Math.max(p.w, p.h) * .72; g.trovata = true; avviso('');
+    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !vecchio || g.secondi < vecchio; if (nuovo) memoria.scrivi(k, g.secondi);
+    const da = { ...v }, z = Math.max(v.min, Math.min(tela.clientWidth, tela.clientHeight) / (q * 5)), r = caso(g.seme);
+    const pezzetti = Array.from({ length: calmo ? 0 : 70 }, () => ({ a: r() * 6.28, d: tra(r, 40, 190), q: tra(r, 2, 5), f: uno(r, ['#d3202f', '#f7d038', '#fff', '#3f9c5a', '#2f86c9']) }));
+    effetti = [{ dura: calmo ? 1 : 1300, resta: true, fn: t => {
+      const e = Math.min(1, t * 2), s = 1 - (1 - e) ** 3; v.z = da.z + (z - da.z) * s; v.x = da.x + (p.x - da.x) * s; v.y = da.y + (y - da.y) * s; limita();
+      buio(p.x, y, q, .62 * s); cerchio(p.x, y, q, '#fff3df', 4); cerchio(p.x, y, q + 5, '#d3202f', 6);
+      for (const o of pezzetti) { const u = 1 - (1 - t) ** 2; c.fillStyle = o.f; c.globalAlpha = 1 - t; c.fillRect(p.x + Math.cos(o.a) * o.d * u, y + Math.sin(o.a) * o.d * u + 60 * t * t, o.q, o.q * 1.6); } c.globalAlpha = 1;
+    } }]; disegna(); if (!calmo) setTimeout(disegna, 1320);
+    setTimeout(() => { if (partita !== g) return; $('foto').src = `img/${g.stile}/busto.webp`; $('ris').textContent = tempo(g.secondi); $('rec').textContent = nuovo ? (vecchio ? `Nuovo record! Prima era ${tempo(vecchio)}` : 'Primo record in questa scena') : `Il record è ${tempo(vecchio)}`; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }, calmo ? 700 : 1700);
+  }
+  function menu() { turno++; partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile(); }
+  $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
+  $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
+  $('ancora').onclick = () => gioca(partita.scena);
+  $('altra').onclick = () => gioca(SCENE[(SCENE.indexOf(partita.scena) + 1) % SCENE.length]);
+
+  /* ---------- dita, mouse, tastiera ---------- */
+  const dita = new Map(); let mosso = 0;
+  const pos = e => { const b = tela.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  tela.addEventListener('pointerdown', e => { if (partita?.trovata) return; tela.setPointerCapture(e.pointerId); if (!dita.size) mosso = 0; dita.set(e.pointerId, pos(e)); if (dita.size > 1) mosso = 99; });
+  tela.addEventListener('pointermove', e => {
+    const a = dita.get(e.pointerId); if (!a || !partita || partita.trovata) return; const b = pos(e);
+    if (dita.size === 1) { mosso += Math.hypot(b[0] - a[0], b[1] - a[1]); if (mosso > 7) { v.x -= (b[0] - a[0]) / v.z; v.y -= (b[1] - a[1]) / v.z; limita(); disegna(); } }
+    else { const o = [...dita].find(([k]) => k !== e.pointerId)[1], d1 = Math.hypot(a[0] - o[0], a[1] - o[1]), d2 = Math.hypot(b[0] - o[0], b[1] - o[1]); v.x -= (b[0] - a[0]) / 2 / v.z; v.y -= (b[1] - a[1]) / 2 / v.z; zoom(d2 / Math.max(d1, 1), (b[0] + o[0]) / 2, (b[1] + o[1]) / 2); }
+    dita.set(e.pointerId, b);
+  });
+  tela.addEventListener('pointerup', e => { if (dita.delete(e.pointerId) && !dita.size && mosso <= 7) tocca(...pos(e)); });
+  tela.addEventListener('pointercancel', e => dita.delete(e.pointerId));
+  tela.addEventListener('wheel', e => { e.preventDefault(); if (partita && !partita.trovata) zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, { passive: false });
+  addEventListener('keydown', e => { if (!partita || partita.trovata) return; const s = 70 / v.z, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key]; if (m) { v.x += m[0]; v.y += m[1]; limita(); disegna(); e.preventDefault(); } else if (e.key === '+') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); });
+  new ResizeObserver(() => { if (partita) misura(); }).observe(tela);
+
+  // se la pagina si aggiorna da sola, riprende la partita in corso
+  const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
+  hot?.ready?.(d => { const s = SCENE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
+  window.CAMI = { stato: () => partita, vista: v, anteprime }; // utile per le prove
+}

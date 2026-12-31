@@ -1,0 +1,71 @@
+/* Il tartan rosso è quello della cuccia della Cami. */
+:root { --rosso: #b81c27; --scuro: #2a1420; --crema: #fff3df; --giallo: #f7c933; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; color-scheme: light; background: var(--crema); color: var(--scuro); font: 600 17px/1.5 Nunito, system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: 'Lilita One', 'Arial Black', sans-serif; font-weight: 400; line-height: 1.02; margin: 0; text-wrap: balance; }
+button { font: 800 17px Nunito, system-ui, sans-serif; color: inherit; border: 0; cursor: pointer; min-height: 46px; border-radius: 14px; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--giallo); outline-offset: 2px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+
+header {
+  display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: end; padding: 0 max(24px, calc(50vw - 560px)); min-height: min(560px, 68vh); overflow: hidden; color: var(--crema);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(18,58,44,.55) 34px 62px, transparent 62px 78px, rgba(255,240,205,.5) 78px 81px, transparent 81px 118px),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(18,58,44,.55) 34px 62px, transparent 62px 78px, rgba(247,201,51,.45) 78px 81px, transparent 81px 118px), var(--rosso);
+}
+header > div { align-self: center; padding: 28px; margin: 28px 0; background: var(--rosso); border-radius: 26px; box-shadow: 0 0 0 5px var(--crema); }
+h1 { font-size: clamp(42px, 6.4vw, 76px); }
+header p { margin: 12px 0 20px; }
+#eroe { width: 100%; max-height: 520px; object-fit: contain; object-position: bottom; display: block; filter: drop-shadow(0 0 1px #fff3df) drop-shadow(0 8px 18px rgba(30,5,15,.5)); }
+.stili { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; background: var(--scuro); border-radius: 20px; }
+.stili button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; padding: 6px 10px; background: transparent; color: var(--crema); }
+.stili button[aria-pressed=true] { background: var(--giallo); color: var(--scuro); }
+.stili img { height: 48px; width: 50px; object-fit: contain; }
+
+section { padding: 36px max(24px, calc(50vw - 560px)) 48px; }
+section h2 { font-size: 34px; margin-bottom: 18px; }
+#scene { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.scena { padding: 0; overflow: hidden; background: var(--scuro); color: var(--crema); text-align: left; border-radius: 20px; }
+.scena canvas { width: 100%; aspect-ratio: 4/3; display: block; background: #d9a58c; transition: transform .3s; }
+.scena:hover canvas { transform: scale(1.05); }
+.scena span { position: relative; display: block; padding: 12px 16px 14px; background: var(--scuro); }
+.scena b { display: block; font: 400 23px/1.1 'Lilita One', sans-serif; }
+.scena i { font: 600 15px Nunito, sans-serif; color: var(--giallo); }
+.nota { margin: 18px 0 0; }
+
+#gioco { position: fixed; inset: 0; background: var(--scuro); }
+#tela { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.barra { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.barra > *, .cerca, .zoom button { background: var(--crema); border: 3px solid var(--scuro); border-radius: 16px; }
+.barra button, .zoom button { width: 50px; height: 50px; pointer-events: auto; flex: none; }
+#titolo { font: 400 20px/1.1 'Lilita One', sans-serif; padding: 12px 14px; }
+#tempo { margin-left: auto; min-width: 78px; text-align: center; font: 400 24px/1 'Lilita One', sans-serif; padding: 11px 12px; background: var(--rosso); color: #fff; font-variant-numeric: tabular-nums; }
+.cerca { position: absolute; left: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; }
+.cerca img { height: 48px; }
+.cerca button { background: var(--giallo); padding: 0 16px; }
+.zoom { position: absolute; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+#avviso, #attesa { position: absolute; left: 50%; translate: -50%; margin: 0; width: max-content; max-width: 88vw; text-align: center; padding: 10px 18px; border-radius: 16px; background: var(--scuro); color: var(--crema); font-weight: 800; pointer-events: none; }
+#avviso { top: 74px; }
+#attesa { top: 46%; font: 400 24px 'Lilita One', sans-serif; }
+#fine { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(42,20,32,.55); }
+#fine > div { width: min(370px, 100%); padding: 0 22px 14px; text-align: center; background: var(--crema); border-radius: 28px; box-shadow: 0 0 0 6px var(--rosso); overflow: hidden; }
+#foto { display: block; width: calc(100% + 44px); height: min(230px, 32vh); margin: 0 -22px 16px; padding-top: 14px; object-fit: contain; object-position: bottom; background: var(--giallo); }
+#fine h2 { font-size: 44px; color: var(--rosso); }
+#fine strong { font: 400 34px/1.2 'Lilita One', sans-serif; }
+#fine p { margin: 0 0 16px; }
+#fine button { width: 100%; background: var(--rosso); color: #fff; margin-bottom: 8px; min-height: 52px; }
+#fine .chiaro { background: var(--giallo); color: var(--scuro); }
+#fine .testo { background: none; color: var(--scuro); min-height: 44px; margin: 0; }
+
+@media (max-width: 700px) {
+  header { grid-template-columns: 1fr; gap: 0; padding: 0 16px; min-height: 0; }
+  header > div { margin: 20px 0 0; padding: 20px; }
+  header p { margin: 8px 0 14px; }
+  #eroe { height: 250px; margin-top: 14px; }
+  section { padding: 26px 16px 36px; }
+  #scene { grid-template-columns: 1fr; }
+  .scena canvas { aspect-ratio: 16/9; object-fit: cover; }
+  #titolo { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
