@@ -3,7 +3,7 @@
 {
   const $ = id => document.getElementById(id);
   const SERVER = window.SFIDA_SERVER || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-  const LETTERE = 'ABCDEFGHJKLMNPQRSTUVWXYZ', VERSIONE = 1, MAX = 20;
+  const LETTERE = 'ABCDEFGHJKLMNPQRSTUVWXYZ', VERSIONE = 2, MAX = 40;
   const casuale = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a]; };
   const anteprima = !window.SFIDA_SERVER && (!!window.claude || /claude/.test(location.hostname));
   const io = { id: casuale(2).map(n => n.toString(36)).join(''), nome: '', passo: 0, fine: null, giro: 0 };
@@ -17,7 +17,7 @@
 
   function apri(cod) {
     chiudi(); codice = cod || ''; dici(anteprima ? 'La sfida in due funziona dal sito su GitHub, non da questa anteprima.' : '', anteprima);
-    $('s-titolo').textContent = cod ? 'Ti hanno sfidato!' : 'Sfida in due'; $('s-lunghezza').hidden = !!cod; $('s-codice').hidden = !!cod; $('s-crea').textContent = cod ? 'Accetta la sfida' : 'Crea la sfida'; $('s-crea').disabled = anteprima; $('s-entra').disabled = anteprima; schermata('nome');
+    $('s-titolo').textContent = cod ? 'Ti hanno sfidato!' : 'Sfida in due'; $('s-lunghezza').hidden = $('s-dove').hidden = !!cod; $('s-codice').hidden = !!cod; $('s-crea').textContent = cod ? 'Accetta la sfida' : 'Crea la sfida'; $('s-crea').disabled = anteprima; $('s-entra').disabled = anteprima; schermata('nome');
   }
   function prendiNome() { const n = $('s-nome').value.trim().slice(0, 14); if (!n) { dici('Scrivi prima il tuo nome.', true); $('s-nome').focus(); return false; } io.nome = n; try { localStorage.setItem('cami-nome', n); } catch { } return true; }
 
@@ -31,7 +31,7 @@
     });
   }
   async function entraInRete(n) {
-    canale = `dove-la-cami/v1/${codice}`; rete = n; rete.on('message', (t, m) => { if (m.length < 3000) try { ricevi(JSON.parse(m.toString())); } catch { } });
+    canale = `dove-la-cami/v2/${codice}`; rete = n; rete.on('message', (t, m) => { if (m.length < 3000) try { ricevi(JSON.parse(m.toString())); } catch { } });
     rete.on('connect', manda); await new Promise((ok, no) => rete.subscribe(canale, e => e ? no(e) : ok())); clearInterval(battito); battito = setInterval(() => { manda(); aggiorna(); }, 1500); manda();
   }
   function manda() { if (rete?.connected) rete.publish(canale, JSON.stringify({ i: io.id, n: io.nome, h: ospito, p: io.passo, f: io.fine, g: io.giro, c: ospito ? gara : undefined, o: ospito ? altro?.id : undefined })); }
@@ -67,8 +67,8 @@
     codice = cod; try { await entraInRete(n); } catch { chiudi(); return dici('Non riesco a collegarmi. Riprova.', true); } dici(''); schermata('ospite'); aggiorna(); CAMI.carica('foto'); CAMI.carica('toon');
   }
   function nuovaGara() {
-    if (!ospito || !altro) return; const n = +document.querySelector('[name=lunghezza]:checked').value, tot = SCENE.length;
-    const lv = Array.from({ length: n }, (_, i) => SCENE[n === 1 ? 0 : Math.round(i * (tot - 1) / (n - 1))].id);
+    if (!ospito || !altro) return; const dove = document.querySelector('[name=dove]:checked').value, lista = dove === 'rimini' ? RIMINI : dove === 'mondo' ? MONDO : [...SCENE].sort((a, b) => b.grande - a.grande);
+    const tot = lista.length, n = Math.min(tot, +document.querySelector('[name=lunghezza]:checked').value), lv = Array.from({ length: n }, (_, i) => lista[Math.round(i * (tot - 1) / (n - 1))].id);
     gara = { v: VERSIONE, g: Math.max(io.giro, altro.giro) + 1, s: casuale(1)[0] % 1e9, st: CAMI.stile(), lv }; parti();
   }
 

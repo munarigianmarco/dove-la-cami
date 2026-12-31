@@ -25,7 +25,7 @@ header p { margin: 12px 0 20px; }
 
 section { padding: 36px max(24px, calc(50vw - 560px)) 48px; }
 section h2 { font-size: 34px; margin-bottom: 18px; }
-#scene { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.griglia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .scena { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--scuro); color: var(--crema); text-align: left; border-radius: 20px; }
 .scena canvas { width: 100%; aspect-ratio: 4/3; display: block; background: #d9a58c; transition: transform .3s; }
 .scena:hover canvas { transform: scale(1.05); }
@@ -65,13 +65,13 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
   header p { margin: 8px 0 14px; }
   #eroe { height: 250px; margin-top: 14px; }
   section { padding: 26px 16px 36px; }
-  #scene { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .griglia { grid-template-columns: 1fr 1fr; gap: 12px; }
   .scena canvas { aspect-ratio: 4/3; }
   .scena span { padding: 10px 12px 12px; }
   .scena b { font-size: 18px; }
   #titolo { font-size: 17px; }
 }
-@media (min-width: 701px) and (max-width: 980px) { #scene { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 701px) and (max-width: 980px) { .griglia { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [aria-pressed=true] > svg .no, [aria-pressed=false] > svg .si { display: none; }
 #muto[aria-pressed=false], #musica[aria-pressed=false] { background: #d9c8b4; }
@@ -110,3 +110,7 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 #corsa i { font: 800 15px/1.5 Nunito, sans-serif; }
 .in-gara #avviso { top: 116px; }
 #conto { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: var(--rosso); color: var(--crema); font: 400 clamp(110px, 34vw, 240px)/1 'Lilita One', sans-serif; }
+#sfida #s-dove { grid-template-columns: 1fr 1fr 1fr; }
+.zone { position: sticky; z-index: 2; top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 520px; margin: 0 0 18px; padding: 6px; background: var(--scuro); border-radius: 20px; }
+.zone button { min-height: 50px; padding: 4px 8px; background: transparent; color: var(--crema); font: 400 19px/1.1 'Lilita One', sans-serif; }
+.zone button[aria-pressed=true] { background: var(--giallo); color: var(--scuro); }

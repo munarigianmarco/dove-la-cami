@@ -3,6 +3,7 @@
 Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta in scene affollate.
 
 - Venti livelli, dal più facile al più difficile, quasi tutti a Rimini: Ponte di Tiberio, Arco d'Augusto, Piazza Cavour, Borgo San Giuliano, Grand Hotel, porto canale, Tempio Malatestiano, Piazza Tre Martiri, anfiteatro, Castel Sismondo, Notte Rosa, Rimini in miniatura e altri. Folla e nascondiglio cambiano a ogni partita.
+- **Cami nel mondo**, altri 14 livelli: Isole Phi Phi, Giza, Siviglia, Londra, Ella, Ha Long, Grande Muraglia, Stonehenge, Wat Arun, Abu Simbel, Barcellona, Sigiriya, Città Proibita, Hoi An.
 - **Sfida in due** a distanza: stessi livelli e stessi nascondigli, vince chi arriva prima in fondo.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).
 - Cronometro, aiutino (+15 s), errori (+3 s), cani sosia, record salvati sul dispositivo.
@@ -15,6 +16,7 @@ Non serve installare niente: è una pagina statica.
 - `js/disegni.js`: persone, animali e oggetti
 - `js/scene.js`: sfondi, contenuto delle scene, pose della Cami e scelta del nascondiglio
 - `js/rimini.js`: monumenti e personaggi di Rimini
+- `js/mondo.js`: monumenti, personaggi e scene di "Cami nel mondo"
 - `js/sfida.js`: sfida in due. I telefoni si scambiano nome, livello e tempo tramite un server MQTT pubblico e gratuito (elenco in cima al file); niente viene salvato dal gioco
 - `js/lib/mqtt.min.js`: libreria [MQTT.js](https://github.com/mqttjs/MQTT.js), licenza MIT
 - `js/gioco.js`: menu, zoom, tocchi e punteggio

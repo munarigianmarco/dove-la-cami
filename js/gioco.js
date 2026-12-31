@@ -18,21 +18,23 @@
   let brano = null, volMusica = null, senzaMusica = memoria.leggi('musica') === false;
   let turno = 0, audio = null, inCorso = null, muto = memoria.leggi('muto') === true, prossima = 0, ultima = '';
   // I telefoni permettono l'audio solo dopo un tocco: per questo si accende da qui.
-  // iPhone: con la levetta su silenzioso l'audio del gioco verrebbe zittito. Dichiarandolo "playback" si sente come un video.
-  // Sugli iPhone più vecchi, che non hanno audioSession, lo stesso effetto si ottiene con un suono muto in un elemento <audio>.
+  // iPhone: con la levetta su silenzioso il Web Audio tace, mentre gli elementi <audio> si sentono come un video.
+  // Perciò lì voci e musica passano da due elementi <audio>, "sbloccati" al primo tocco. (Il volume non è regolabile: la musica ha un file già basso.)
   const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let finto = null, fermoA = -1;
-  function sbloccaSilenzioso() {
-    if (muto && senzaMusica) { finto?.pause(); return; }
-    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch { } return; }
-    if (!iphone) return;
-    if (!finto) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, x) => [...x].forEach((k, i) => b[o + i] = k.charCodeAt(0)); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); finto = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); finto.loop = true; finto.setAttribute('playsinline', ''); }
-    if (finto.paused) finto.play().catch(() => { });
+  let elVoce = null, elMusica = null, sbloccati = false, vuoto = '';
+  function silenzio() { if (vuoto) return vuoto; const n = 1600, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, x) => [...x].forEach((k, i) => b[o + i] = k.charCodeAt(0)); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); return vuoto = 'data:audio/wav;base64,' + btoa(String.fromCharCode(...b)); }
+  function accendiIphone() {
+    if (muto && senzaMusica) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
+    if (!elVoce) { elVoce = new Audio(); elMusica = new Audio(); elMusica.loop = true; for (const e of [elVoce, elMusica]) { e.preload = 'auto'; e.setAttribute('playsinline', ''); } for (const n of VOCI) scarica(n); }
+    if (!sbloccati) { sbloccati = true; for (const e of [elVoce, elMusica]) { e.src = silenzio(); e.play().catch(x => { if (x?.name === 'NotAllowedError') sbloccati = false; }); } }
+    if (partita) musica();
   }
-  const byte = {}, scarica = n => byte[n] ??= fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete byte[n]; return null; });
+  const negato = x => { if (x?.name === 'NotAllowedError') { sbloccati = false; avviso('Tocca lo schermo per attivare l’audio'); } };
+  const indirizzi = {}, byte = {}, scarica = n => byte[n] ??= fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete byte[n]; return null; });
   function prepara(n) { const a = audio; return scarica(n).then(b => b && new Promise((ok, no) => a.decodeAudioData(b.slice(0), ok, no))).catch(() => null); }
   function accendi() {
-    sbloccaSilenzioso();
+    if (iphone) return accendiIphone();
     // dopo una telefonata o un cambio di app l'iPhone può lasciare l'audio "acceso" ma bloccato: in quel caso si ricrea
     if (audio && (audio.state === 'closed' || (audio.state === 'running' && audio.currentTime === fermoA))) { fermaMusica(); zitto(); audio.close?.().catch(() => { }); audio = null; }
     if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); fermoA = -1; for (const n of [...VOCI, 'musica']) suoni[n] = prepara(n); }
@@ -42,8 +44,13 @@
   // Se l'audio non è ancora partito lo dice, invece di restare muto.
   setInterval(() => { if (!audio || document.hidden) return; fermoA = audio.state === 'running' ? (audio.currentTime === ultimoT ? audio.currentTime : -1) : -1; ultimoT = audio.currentTime; if (partita && !partita.trovata && partita.secondi === 4 && !(muto && senzaMusica) && (audio.state !== 'running' || fermoA >= 0)) avviso('Tocca lo schermo per attivare l’audio'); }, 1000);
   let ultimoT = -1;
-  function zitto() { try { inCorso?.stop(); } catch { } inCorso = null; }
+  function zitto() { if (iphone) { if (inCorso) elVoce.pause(); inCorso = null; return; } try { inCorso?.stop(); } catch { } inCorso = null; }
   async function voce(nome, volume, valida = () => true) {
+    if (iphone) {
+      if (!elVoce || muto) return; const b = await scarica(nome); if (muto || !valida()) return;
+      indirizzi[nome] ??= b && URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }));
+      elVoce.src = indirizzi[nome] || `audio/${nome}.mp3`; elVoce.play().catch(negato); inCorso = elVoce; (window.CAMI.voci ??= []).push(nome); return;
+    }
     if (!audio || muto) return; const b = await suoni[nome]; if (!b || muto || !valida()) return;
     zitto(); const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = b; g.gain.value = volume; s.connect(g).connect(audio.destination); s.start(); inCorso = s; abbassa(b.duration); (window.CAMI.voci ??= []).push(nome);
   }
@@ -51,10 +58,11 @@
   const VOLUME = .13;
   function abbassa(d) { if (!volMusica) return; const g = volMusica.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(VOLUME * .35, t, .06); g.setTargetAtTime(VOLUME, t + d, .3); }
   async function musica() {
+    if (iphone) { if (!elMusica || senzaMusica || $('gioco').hidden) return; if (!brano) { elMusica.src = 'audio/musica-iphone.mp3'; brano = elMusica; } if (elMusica.paused) elMusica.play().catch(negato); return; }
     const mio = turno; if (!audio || senzaMusica || brano) return; const b = await suoni.musica; if (!b || senzaMusica || brano || mio !== turno || $('gioco').hidden) return;
     brano = audio.createBufferSource(); volMusica = audio.createGain(); brano.buffer = b; brano.loop = true; brano.loopStart = .2; brano.loopEnd = .2 + GIRO; volMusica.gain.setValueAtTime(0, audio.currentTime); volMusica.gain.setTargetAtTime(VOLUME, audio.currentTime, .5); brano.connect(volMusica).connect(audio.destination); brano.start();
   }
-  function fermaMusica() { try { brano?.stop(); } catch { } brano = volMusica = null; }
+  function fermaMusica() { if (iphone) { if (brano) elMusica.pause(); brano = null; return; } try { brano?.stop(); } catch { } brano = volMusica = null; }
   function mostraMusica() { $('musica').setAttribute('aria-pressed', !senzaMusica); $('musica').setAttribute('aria-label', senzaMusica ? 'Accendi la musica' : 'Spegni la musica'); }
   $('musica').onclick = () => { senzaMusica = !senzaMusica; memoria.scrivi('musica', !senzaMusica); if (senzaMusica) fermaMusica(); else { accendi(); musica(); } mostraMusica(); };
   mostraMusica();
@@ -63,7 +71,7 @@
   function mostraMuto() { $('muto').setAttribute('aria-pressed', !muto); $('muto').setAttribute('aria-label', muto ? 'Accendi le voci' : 'Spegni le voci'); }
   $('muto').onclick = () => { muto = !muto; memoria.scrivi('muto', muto); if (muto) zitto(); accendi(); if (!muto) voce('cami', .8); mostraMuto(); };
   mostraMuto(); for (const e of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(e, accendi, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); finto?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio) accendi(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); if (iphone) elMusica?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio || elVoce) accendi(); });
 
   /* ---------- menu ---------- */
   function mostraStile() {
@@ -71,10 +79,14 @@
     $('eroe').src = `img/${stile}/busto.webp`;
     for (const s of SCENE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${tempo(t)}` : 'Ancora da trovare'; }
   }
-  $('scene').innerHTML = SCENE.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>Livello ${i + 1}</em><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
+  for (const [id, lista] of [['scene', RIMINI], ['mondo', MONDO]]) $(id).innerHTML = lista.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${s.paese || 'Livello ' + (i + 1)}</em><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
   for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
   for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
   mostraStile();
+  let zona = memoria.leggi('zona') === 'mondo' ? 'mondo' : 'scene';
+  function mostraZona() { for (const b of document.querySelectorAll('[data-zona]')) b.setAttribute('aria-pressed', b.dataset.zona === zona); $('scene').hidden = zona !== 'scene'; $('mondo').hidden = zona !== 'mondo'; }
+  for (const b of document.querySelectorAll('[data-zona]')) b.onclick = () => { zona = b.dataset.zona; memoria.scrivi('zona', zona); mostraZona(); };
+  mostraZona();
   // Le anteprime si disegnano solo quando la scheda sta per comparire, una alla volta.
   const coda = []; let alLavoro = false;
   async function lavora() { if (alLavoro) return; alLavoro = true; const im = await carica('toon'); while (coda.length) { const s = coda.shift(), comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .38); await new Promise(f => setTimeout(f, 10)); } alLavoro = false; }
@@ -165,7 +177,7 @@
   $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
   $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
   $('ancora').onclick = () => gioca(partita.scena);
-  $('altra').onclick = () => gioca(SCENE[(SCENE.indexOf(partita.scena) + 1) % SCENE.length]);
+  $('altra').onclick = () => { const l = partita.scena.mondo ? MONDO : RIMINI; gioca(l[(l.indexOf(partita.scena) + 1) % l.length]); };
 
   /* ---------- dita, mouse, tastiera ---------- */
   const dita = new Map(); let mosso = 0;
@@ -186,5 +198,5 @@
   // se la pagina si aggiorna da sola, riprende la partita in corso
   const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata && !CAMI.gara ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
   hot?.ready?.(d => { const s = SCENE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
-  window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && audio.state, audio: () => audio, vista: v }; // utile per le prove
+  window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && (iphone ? !elMusica.paused : audio.state), elementi: () => [elVoce, elMusica], audio: () => audio, vista: v }; // utile per le prove
 }

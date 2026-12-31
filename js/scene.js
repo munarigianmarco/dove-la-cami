@@ -263,7 +263,7 @@ function componi(scena, seme, immagini) {
   const S = 1.5, tela = document.createElement('canvas'), c = tela.getContext('2d', { willReadFrequently: true });
   const conta = (p, z) => { const [a, b, d, e] = z, X = p.gira > 0 ? a : 1 - d, q = c.getImageData(Math.floor(X * p.w * S), Math.floor(b * p.h * S), Math.max(1, Math.floor((d - a) * p.w * S)), Math.max(1, Math.floor((e - b) * p.h * S))).data; let n = 0; for (let i = 3; i < q.length; i += 4) if (q[i] > 120) n++; return n; };
   let migliore = null;
-  for (let t = 0; t < 160; t++) {
+  for (let t = 0; t < 240; t++) {
     const p = cane(nome, tra(r, 80, W - 80), uno(r, file.slice(1, -3)) + 14, pos);
     if (sosia.some(q => Math.hypot(p.x - q.x, p.y - q.y) < Math.min(120, spazio * .55)) && (migliore || t < 110)) continue;
     let extra = null; if (pos.davanti) { const d = pos.davanti; extra = { x: p.x + d.x * p.w * p.gira, y: p.y + d.y, s: prospettiva(p.y) * d.s * scena.grande, gira: 1, fn: d.fn, seme: 7 }; }
