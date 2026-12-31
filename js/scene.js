@@ -259,13 +259,14 @@ function componi(scena, seme, immagini) {
   pezzi.push(...sosia); pezzi.sort((a, b) => a.y - b.y);
 
   // Cerca un nascondiglio in cui la Cami sia in parte coperta ma con il muso riconoscibile.
-  const nome = uno(r, Object.keys(POSE)), pos = POSE[nome];
-  const S = 1.5, tela = document.createElement('canvas'), c = tela.getContext('2d', { willReadFrequently: true });
+  const S = scena.ubriaca ? 2 : 1.5, tela = document.createElement('canvas'), c = tela.getContext('2d', { willReadFrequently: true });
   const conta = (p, z) => { const [a, b, d, e] = z, X = p.gira > 0 ? a : 1 - d, q = c.getImageData(Math.floor(X * p.w * S), Math.floor(b * p.h * S), Math.max(1, Math.floor((d - a) * p.w * S)), Math.max(1, Math.floor((e - b) * p.h * S))).data; let n = 0; for (let i = 3; i < q.length; i += 4) if (q[i] > 120) n++; return n; };
-  let migliore = null;
+  const cerca = (nome, evita) => {
+  const pos = POSE[nome]; let migliore = null;
   for (let t = 0; t < 240; t++) {
     const p = cane(nome, tra(r, 80, W - 80), uno(r, file.slice(1, -3)) + 14, pos);
     if (sosia.some(q => Math.hypot(p.x - q.x, p.y - q.y) < Math.min(120, spazio * .55)) && (migliore || t < 110)) continue;
+    if (evita.some(q => Math.hypot(p.x - q.x, p.y - q.y) < 130) && (migliore || t < 110)) continue;
     let extra = null; if (pos.davanti) { const d = pos.davanti; extra = { x: p.x + d.x * p.w * p.gira, y: p.y + d.y, s: prospettiva(p.y) * d.s * scena.grande, gira: 1, fn: d.fn, seme: 7 }; }
     tela.width = Math.ceil(p.w * S); tela.height = Math.ceil(p.h * S);
     c.setTransform(S, 0, 0, S, -(p.x - p.w / 2) * S, -(p.y - p.h) * S); disegnaPezzo(c, p);
@@ -274,10 +275,17 @@ function componi(scena, seme, immagini) {
     for (const q of pezzi) if (q.y > p.y && q.y < p.y + 260 && Math.abs(q.x - p.x) < (q.largo || 150)) disegnaPezzo(c, q);
     const v = conta(p, [0, 0, 1, 1]) / tutto, m = conta(p, pos.testa) / muso;
     const voto = m < .8 ? m - 1 : 1 - Math.abs(v - (1 - scena.coperta));
-    if (!migliore || voto > migliore.voto) migliore = { p, extra, voto, v, m };
+    if (!migliore || voto > migliore.voto) { migliore = { p, extra, voto, v, m }; if (scena.ubriaca) { p.ritaglio = document.createElement('canvas'); p.ritaglio.width = tela.width; p.ritaglio.height = tela.height; p.ritaglio.getContext('2d').drawImage(tela, 0, 0); } }
     if (m >= .82 && Math.abs(v - (1 - scena.coperta)) < .1) break;
   }
-  const { p, extra } = migliore;
+  return migliore;
+  };
+  if (scena.ubriaca) { // tanti nascondigli già pronti: ognuno è la Cami ritagliata da ciò che le sta davanti
+    const libere = Object.keys(POSE).filter(n => !POSE[n].davanti), posti = [], prese = [];
+    for (let i = 0; i < 18; i++) { const b = cerca(libere[i % libere.length], posti); if (b && b.m >= .75) { posti.push(b.p); prese.push(b); } }
+    return { pezzi, cami: posti[0], posti, sosia, visibile: prese[0].v, muso: Math.min(...prese.map(b => b.m)) };
+  }
+  const migliore = cerca(uno(r, Object.keys(POSE)), []), { p, extra } = migliore;
   pezzi.push(p); if (extra) pezzi.push(Object.assign(extra, { y: extra.y }));
   pezzi.sort((a, b) => a.y - b.y);
   return { pezzi, cami: p, sosia, visibile: migliore.v, muso: migliore.m };

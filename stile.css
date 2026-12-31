@@ -114,3 +114,13 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 .zone { position: sticky; z-index: 2; top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 520px; margin: 0 0 18px; padding: 6px; background: var(--scuro); border-radius: 20px; }
 .zone button { min-height: 50px; padding: 4px 8px; background: transparent; color: var(--crema); font: 400 19px/1.1 'Lilita One', sans-serif; }
 .zone button[aria-pressed=true] { background: var(--giallo); color: var(--scuro); }
+
+#ubriaca .scena { display: grid; grid-template-columns: 1fr 1.3fr; width: 100%; margin: 0 0 22px; overflow: visible; box-shadow: inset 0 0 0 5px var(--giallo); }
+#ubriaca canvas { height: 100%; min-height: 150px; max-height: 210px; aspect-ratio: auto; object-fit: cover; border-radius: 20px 0 0 20px; transform: none; }
+#ubriaca span { align-self: center; padding: 14px 130px 14px 18px; background: none; font-weight: 600; font-size: 16px; line-height: 1.35; }
+#ubriaca b { margin-bottom: 6px; font-size: 30px; }
+#ubriaca i { display: block; margin-top: 6px; }
+#ubriaca img { position: absolute; right: 12px; bottom: 14px; height: 124px; transform: rotate(-17deg); }
+@media (max-width: 700px) { #ubriaca .scena { grid-template-columns: 1fr; } #ubriaca canvas { min-height: 0; height: 120px; border-radius: 20px 20px 0 0; } #ubriaca span { padding: 12px 112px 16px 16px; } #ubriaca b { font-size: 27px; } #ubriaca img { height: 104px; } }
+@media (prefers-reduced-motion: no-preference) { #ubriaca img { animation: barcolla 2.6s ease-in-out infinite alternate; } }
+@keyframes barcolla { from { transform: rotate(-20deg); } to { transform: rotate(9deg) translateX(-6px); } }
