@@ -18,10 +18,30 @@
   let brano = null, volMusica = null, senzaMusica = memoria.leggi('musica') === false;
   let turno = 0, audio = null, inCorso = null, muto = memoria.leggi('muto') === true, prossima = 0, ultima = '';
   // I telefoni permettono l'audio solo dopo un tocco: per questo si accende da qui.
-  function accendi() {
-    if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); for (const n of [...VOCI, 'musica']) suoni[n] = fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => audio.decodeAudioData(b, ok, no))).catch(() => null); }
-    if (audio.state !== 'running') audio.resume?.().catch(() => { });
+  // iPhone: con la levetta su silenzioso l'audio del gioco verrebbe zittito. Dichiarandolo "playback" si sente come un video.
+  // Sugli iPhone più vecchi, che non hanno audioSession, lo stesso effetto si ottiene con un suono muto in un elemento <audio>.
+  const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let finto = null, fermoA = -1;
+  function sbloccaSilenzioso() {
+    if (muto && senzaMusica) { finto?.pause(); return; }
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch { } return; }
+    if (!iphone) return;
+    if (!finto) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, x) => [...x].forEach((k, i) => b[o + i] = k.charCodeAt(0)); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); finto = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); finto.loop = true; finto.setAttribute('playsinline', ''); }
+    if (finto.paused) finto.play().catch(() => { });
   }
+  const byte = {}, scarica = n => byte[n] ??= fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete byte[n]; return null; });
+  function prepara(n) { const a = audio; return scarica(n).then(b => b && new Promise((ok, no) => a.decodeAudioData(b.slice(0), ok, no))).catch(() => null); }
+  function accendi() {
+    sbloccaSilenzioso();
+    // dopo una telefonata o un cambio di app l'iPhone può lasciare l'audio "acceso" ma bloccato: in quel caso si ricrea
+    if (audio && (audio.state === 'closed' || (audio.state === 'running' && audio.currentTime === fermoA))) { fermaMusica(); zitto(); audio.close?.().catch(() => { }); audio = null; }
+    if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); fermoA = -1; for (const n of [...VOCI, 'musica']) suoni[n] = prepara(n); }
+    if (audio.state !== 'running') audio.resume?.().catch(() => { });
+    if (!brano && partita) musica();
+  }
+  // Se l'audio non è ancora partito lo dice, invece di restare muto.
+  setInterval(() => { if (!audio || document.hidden) return; fermoA = audio.state === 'running' ? (audio.currentTime === ultimoT ? audio.currentTime : -1) : -1; ultimoT = audio.currentTime; if (partita && !partita.trovata && partita.secondi === 4 && !(muto && senzaMusica) && (audio.state !== 'running' || fermoA >= 0)) avviso('Tocca lo schermo per attivare l’audio'); }, 1000);
+  let ultimoT = -1;
   function zitto() { try { inCorso?.stop(); } catch { } inCorso = null; }
   async function voce(nome, volume, valida = () => true) {
     if (!audio || muto) return; const b = await suoni[nome]; if (!b || muto || !valida()) return;
@@ -41,9 +61,9 @@
   const pausa = () => 5 + Math.floor(Math.random() * 5); // secondi tra una voce e l'altra
   function richiamo() { const n = uno(Math.random, ['cami', 'camilla', 'camilla', 'cami', 'dove'].filter(n => n !== ultima)), g = partita; ultima = n; voce(n, .55, () => partita === g && !g.trovata); }
   function mostraMuto() { $('muto').setAttribute('aria-pressed', !muto); $('muto').setAttribute('aria-label', muto ? 'Accendi le voci' : 'Spegni le voci'); }
-  $('muto').onclick = () => { muto = !muto; memoria.scrivi('muto', muto); if (muto) zitto(); else accendi(); mostraMuto(); };
-  mostraMuto(); addEventListener('pointerup', accendi); addEventListener('keyup', accendi);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); audio?.suspend?.().catch(() => { }); } else if (audio) accendi(); });
+  $('muto').onclick = () => { muto = !muto; memoria.scrivi('muto', muto); if (muto) zitto(); accendi(); if (!muto) voce('cami', .8); mostraMuto(); };
+  mostraMuto(); for (const e of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(e, accendi, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); finto?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio) accendi(); });
 
   /* ---------- menu ---------- */
   function mostraStile() {
@@ -166,5 +186,5 @@
   // se la pagina si aggiorna da sola, riprende la partita in corso
   const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata && !CAMI.gara ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
   hot?.ready?.(d => { const s = SCENE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
-  window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && audio.state, vista: v }; // utile per le prove
+  window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && audio.state, audio: () => audio, vista: v }; // utile per le prove
 }
