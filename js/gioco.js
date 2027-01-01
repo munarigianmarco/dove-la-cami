@@ -73,15 +73,18 @@
   mostraMuto(); for (const e of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(e, accendi, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); if (iphone) elMusica?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio || elVoce) accendi(); });
 
+  const TUTTE = [...SCENE, DRUNK, POLIZZI], decimi = t => t.toFixed(1).replace('.', ','), durata = (s, t) => s.limite ? `${decimi(t)} secondi` : tempo(t);
+
   /* ---------- menu ---------- */
   function mostraStile() {
     for (const b of document.querySelectorAll('[data-stile]')) b.setAttribute('aria-pressed', b.dataset.stile === stile);
     $('eroe').src = `img/${stile}/busto.webp`;
-    for (const s of [...SCENE, DRUNK]) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${tempo(t)}` : 'Ancora da trovare'; }
+    for (const s of TUTTE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${durata(s, t)}` : s.limite ? 'Mai trovata in tempo' : 'Ancora da trovare'; }
   }
   for (const [id, lista] of [['scene', RIMINI], ['mondo', MONDO]]) $(id).innerHTML = lista.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${s.paese || 'Livello ' + (i + 1)}</em><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
-  $('ubriaca').innerHTML = `<button class="scena" id="s-drunken"><canvas></canvas><em>Impossibile</em><span><b>Drunken Cami</b>Ha bevuto un po’ troppo alla festa della birra. Buona fortuna.<i id="rec-drunken"></i></span><img src="img/toon/sorriso.webp" alt=""></button>`;
-  $('s-drunken').onclick = () => gioca(DRUNK);
+  const speciale = (s, targa, testo, posa) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${targa}</em><span><b>${s.nome}</b>${testo}<i id="rec-${s.id}"></i></span><img src="img/toon/${posa}.webp" alt=""></button>`;
+  $('ubriaca').innerHTML = speciale(DRUNK, 'Impossibile', 'Ha bevuto un po’ troppo alla festa della birra. Buona fortuna.', 'sorriso') + speciale(POLIZZI, 'Contro il tempo', 'Sagra delle Nocciole, in cima alle Madonie. Hai solo 20 secondi.', 'profilo');
+  for (const s of [DRUNK, POLIZZI]) $('s-' + s.id).onclick = () => gioca(s);
   for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
   for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
   mostraStile();
@@ -92,8 +95,8 @@
   // Le anteprime si disegnano solo quando la scheda sta per comparire, una alla volta.
   const coda = []; let alLavoro = false;
   async function lavora() { if (alLavoro) return; alLavoro = true; const im = await carica('toon'); while (coda.length) { const s = coda.shift(), comp = componi(s, 11, im); comp.pezzi = comp.pezzi.filter(p => !p.img); dipingi($('s-' + s.id).firstChild, s, 11, comp, .38); await new Promise(f => setTimeout(f, 10)); } alLavoro = false; }
-  const occhio = new IntersectionObserver(v => { for (const e of v) if (e.isIntersecting) { occhio.unobserve(e.target); coda.push([...SCENE, DRUNK].find(s => 's-' + s.id === e.target.id)); } lavora(); }, { rootMargin: '300px' });
-  for (const s of [...SCENE, DRUNK]) occhio.observe($('s-' + s.id));
+  const occhio = new IntersectionObserver(v => { for (const e of v) if (e.isIntersecting) { occhio.unobserve(e.target); coda.push(TUTTE.find(s => 's-' + s.id === e.target.id)); } lavora(); }, { rootMargin: '300px' });
+  for (const s of TUTTE) occhio.observe($('s-' + s.id));
 
   /* ---------- vista ---------- */
   const tela = $('tela'), c = tela.getContext('2d'), mondo = document.createElement('canvas');
@@ -129,18 +132,36 @@
     try {
       const im = await carica(st); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
       const comp = componi(scena, seme, im); dipingi(mondo, scena, seme, comp, 2);
-      const g = partita = { scena, seme, stile: st, comp, secondi: prima, aiuti: 0, trovata: false, ubriaca: comp.posti && { via: null, salti: 0, pronta: Date.now() + 5000 } };
+      const g = partita = { scena, seme, stile: st, comp, secondi: prima, aiuti: 0, trovata: false, resto: scena.limite, ferma: !!scena.limite, ubriaca: comp.posti && { via: null, salti: 0, pronta: Date.now() + 5000 } };
+      $('gioco').classList.toggle('fretta', !!scena.limite); $('gioco').classList.remove('ultimi'); if (scena.limite) { $('tempo').textContent = decimi(scena.limite); contoAllaRovescia(g); }
       prossima = pausa(); ultima = 'dove'; musica(); voce('dove', .9, () => partita === g && !g.trovata);
     } catch { delete cache[st]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
     $('attesa').hidden = true; $('chi').src = `img/${st}/sorriso.webp`;
     v.z = 0; v.x = W / 2; v.y = H / 2; misura(); if (matchMedia('(max-width:700px)').matches) zoom(1.25);
-    avviso(prima || CAMI.gara ? '' : 'Trascina, ingrandisci e tocca la Cami');
+    avviso(prima || CAMI.gara || scena.limite ? '' : 'Trascina, ingrandisci e tocca la Cami');
   }
-  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { if (CAMI.gara) partita.secondi = CAMI.gara.secondi(); else partita.secondi++; $('tempo').textContent = tempo(partita.secondi); if (partita.ubriaca) barcolla(); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
+  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { if (partita.resto !== undefined) { if (!partita.ferma && --prossima <= 0) { prossima = pausa(); richiamo(); } return; } if (CAMI.gara) partita.secondi = CAMI.gara.secondi(); else partita.secondi++; $('tempo').textContent = tempo(partita.secondi); if (partita.ubriaca) barcolla(); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
 
   let tAvviso; function avviso(t, resta) { clearTimeout(tAvviso); $('avviso').textContent = t; $('avviso').hidden = !t; if (t && !resta) tAvviso = setTimeout(() => $('avviso').hidden = true, 2600); }
 
   let fermo = 0; // nella sfida gli errori non costano tempo ma bloccano i tocchi
+  /* ---------- contro il tempo ---------- */
+  function contoAllaRovescia(g) {
+    let n = 3; const e = $('conto'); e.hidden = false; e.textContent = n;
+    const t = setInterval(() => { if (partita !== g) { clearInterval(t); if (!CAMI.gara) e.hidden = true; return; } if (--n > 0) return e.textContent = n; clearInterval(t); e.hidden = true; g.ferma = false; }, 800);
+  }
+  let battuta = performance.now();
+  setInterval(() => {
+    const ora = performance.now(), passo = Math.min(.5, (ora - battuta) / 1000); battuta = ora; const g = partita;
+    if (!g || g.resto === undefined || g.trovata || g.ferma || document.hidden) return; togli(passo);
+  }, 100);
+  function togli(s) { const g = partita; g.resto = Math.max(0, g.resto - s); g.secondi = g.scena.limite - g.resto; $('tempo').textContent = decimi(g.resto); $('gioco').classList.toggle('ultimi', g.resto <= 5); if (g.resto <= 0) scaduto(); }
+  function scaduto() {
+    const g = partita; if (g.trovata) return; g.trovata = true; dita.clear(); $('gioco').classList.remove('ultimi'); voce('dove', 1); avviso('Tempo scaduto! Era qui…');
+    mostraCami(g, false); setTimeout(() => { if (partita === g) esito('Tempo scaduto!', 'cuccia', 'Ti è scappata', 'La Cami se la dorme ancora in piazza.', 'Riprova'); }, calmo ? 1500 : 3000);
+  }
+  function esito(titolo, posa, grande, piccolo, bottone) { $('bravo').textContent = titolo; $('foto').src = `img/${partita.stile}/${posa}.webp`; $('ris').textContent = grande; $('rec').textContent = piccolo; $('ancora').textContent = bottone; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }
+
   /* ---------- Drunken Cami ---------- */
   // Si sposta di continuo, ma mai sotto gli occhi di chi gioca: se è fuori dallo schermo cambia posto di colpo;
   // se è inquadrata ma piccola, svanisce e ricompare altrove così piano che non si nota; se la si guarda da vicino resta ferma.
@@ -163,39 +184,47 @@
   }
   function dentro(p, x, y, m) { return x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + m; }
   function tocca(sx, sy) {
-    if (!partita || partita.trovata) return; if (Date.now() < fermo) return avviso('Ancora un attimo…'); const [x, y] = aMondo(sx, sy), m = Math.min(14, 10 / v.z);
+    if (!partita || partita.trovata || partita.ferma) return; if (Date.now() < fermo) return avviso('Ancora un attimo…'); const [x, y] = aMondo(sx, sy), m = Math.min(14, 10 / v.z);
     const via = partita.ubriaca?.via; if (via && dentro(via.da, x, y, m)) partita.comp.cami = via.da; // presa mentre se ne andava
     if (dentro(partita.comp.cami, x, y, m)) { if (via) partita.ubriaca.via = null; return trovata(); }
     const s = partita.comp.sosia.find(p => dentro(p, x, y, 0));
-    const pena = CAMI.gara ? 'Fermo 2 secondi' : '+3 secondi'; if (CAMI.gara) fermo = Date.now() + 2000; else partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi);
+    const cronometro = partita.resto !== undefined, pena = cronometro ? '−1 secondo' : CAMI.gara ? 'Fermo 2 secondi' : '+3 secondi'; if (cronometro) { togli(1); if (partita.trovata) return; } else { if (CAMI.gara) fermo = Date.now() + 2000; else partita.secondi += 3; $('tempo').textContent = tempo(partita.secondi); }
     if (s) { voce('sosia', 1); prossima = Math.max(prossima, 5); }
     avviso(s ? `È un sosia! La Cami è nera. ${pena}` : `Qui non c’è. ${pena}`);
     effetti.push({ dura: 450, fn: t => { const q = 12 / v.z; c.globalAlpha = 1 - t; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - q, y - q * k); c.lineTo(x + q, y + q * k); c.lineWidth = 6 / v.z; c.strokeStyle = '#d3202f'; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1; } }); disegna();
   }
   function aiuto() {
-    if (!partita || partita.trovata) return; if (CAMI.gara) { if (Date.now() < fermo) return avviso('Ancora un attimo…'); fermo = Date.now() + 8000; } if (partita.ubriaca) { partita.ubriaca.via = null; partita.ubriaca.pronta = Date.now() + 7000; } const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
-    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; if (!CAMI.gara) partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi);
+    if (!partita || partita.trovata || partita.ferma) return; const cronometro = partita.resto !== undefined; if (cronometro && partita.resto <= 5) return avviso('Troppo tardi per un aiutino!'); if (CAMI.gara) { if (Date.now() < fermo) return avviso('Ancora un attimo…'); fermo = Date.now() + 8000; } if (partita.ubriaca) { partita.ubriaca.via = null; partita.ubriaca.pronta = Date.now() + 7000; } const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
+    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; if (cronometro) togli(5); else { if (!CAMI.gara) partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi); }
     v.z = v.min; limita(); if (tela.clientWidth < 700) { v.x = x; v.y = y; limita(); }
-    avviso(CAMI.gara ? 'È in questa zona. Fermo 8 secondi' : 'È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
+    avviso(cronometro ? 'È in questa zona. −5 secondi' : CAMI.gara ? 'È in questa zona. Fermo 8 secondi' : 'È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
   }
-  function trovata() {
-    const g = partita, p = g.comp.cami, y = p.y - p.h / 2, q = Math.max(p.w, p.h) * .72; g.trovata = true; avviso(''); voce('eccola', 1);
-    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !CAMI.gara && (!vecchio || g.secondi < vecchio); if (nuovo) memoria.scrivi(k, g.secondi);
-    const da = { ...v }, z = Math.max(v.min, Math.min(tela.clientWidth, tela.clientHeight) / (q * 5)), r = caso(g.seme);
-    const pezzetti = Array.from({ length: calmo ? 0 : 70 }, () => ({ a: r() * 6.28, d: tra(r, 40, 190), q: tra(r, 2, 5), f: uno(r, ['#d3202f', '#f7d038', '#fff', '#3f9c5a', '#2f86c9']) }));
+  function mostraCami(g, festa) { // zoom sul nascondiglio
+    const p = g.comp.cami, y = p.y - p.h / 2, q = Math.max(p.w, p.h) * .72, da = { ...v }, z = Math.max(v.min, Math.min(tela.clientWidth, tela.clientHeight) / (q * 5)), r = caso(g.seme);
+    const pezzetti = Array.from({ length: calmo || !festa ? 0 : 70 }, () => ({ a: r() * 6.28, d: tra(r, 40, 190), q: tra(r, 2, 5), f: uno(r, ['#d3202f', '#f7d038', '#fff', '#3f9c5a', '#2f86c9']) }));
     effetti = [{ dura: calmo ? 1 : 1300, resta: true, fn: t => {
       const e = Math.min(1, t * 2), s = 1 - (1 - e) ** 3; v.z = da.z + (z - da.z) * s; v.x = da.x + (p.x - da.x) * s; v.y = da.y + (y - da.y) * s; limita();
       buio(p.x, y, q, .62 * s); cerchio(p.x, y, q, '#fff3df', 4); cerchio(p.x, y, q + 5, '#d3202f', 6);
       for (const o of pezzetti) { const u = 1 - (1 - t) ** 2; c.fillStyle = o.f; c.globalAlpha = 1 - t; c.fillRect(p.x + Math.cos(o.a) * o.d * u, y + Math.sin(o.a) * o.d * u + 60 * t * t, o.q, o.q * 1.6); } c.globalAlpha = 1;
     } }]; disegna(); if (!calmo) setTimeout(disegna, 1320);
+  }
+  function trovata() {
+    const g = partita; g.trovata = true; $('gioco').classList.remove('ultimi'); avviso(''); voce('eccola', 1);
+    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !CAMI.gara && (!vecchio || g.secondi < vecchio); if (nuovo) memoria.scrivi(k, g.secondi);
+    mostraCami(g, true);
     if (CAMI.gara) return CAMI.gara.trovata();
-    setTimeout(() => { if (partita !== g) return; $('foto').src = `img/${g.stile}/busto.webp`; $('ris').textContent = tempo(g.secondi); $('rec').textContent = nuovo ? (vecchio ? `Nuovo record! Prima era ${tempo(vecchio)}` : 'Primo record in questa scena') : `Il record è ${tempo(vecchio)}`; if (g.ubriaca) $('rec').textContent += `. Aveva cambiato nascondiglio ${g.ubriaca.salti === 1 ? 'una volta' : g.ubriaca.salti + ' volte'}: ci avevi fatto caso?`; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }, calmo ? 700 : 1700);
+    setTimeout(() => {
+      if (partita !== g) return; let testo = nuovo ? (vecchio ? `Nuovo record! Prima era ${durata(g.scena, vecchio)}` : 'Primo record in questa scena') : `Il record è ${durata(g.scena, vecchio)}`;
+      if (g.ubriaca) testo += `. Aveva cambiato nascondiglio ${g.ubriaca.salti === 1 ? 'una volta' : g.ubriaca.salti + ' volte'}: ci avevi fatto caso?`;
+      if (g.scena.limite) testo = `${g.resto < 3 ? 'All’ultimo respiro' : 'Con ' + decimi(g.resto) + ' secondi d’avanzo'}. ${testo}`;
+      esito('Trovata!', 'busto', durata(g.scena, g.secondi), testo, 'Si nasconde ancora');
+    }, calmo ? 700 : 1700);
   }
   function ferma() { turno++; partita = null; $('attesa').hidden = true; avviso(''); }
   let uscita = 0;
   function menu() {
     if (CAMI.gara) { if (Date.now() - uscita > 3000) { uscita = Date.now(); return avviso('Tocca ancora per abbandonare la sfida'); } CAMI.gara.esci(); }
-    turno++; zitto(); fermaMusica(); partita = null; $('gioco').hidden = true; $('menu').hidden = false; mostraStile();
+    turno++; zitto(); fermaMusica(); partita = null; $('conto').hidden = true; $('gioco').classList.remove('ultimi'); $('gioco').hidden = true; $('menu').hidden = false; mostraStile();
   }
   $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
   $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
@@ -219,7 +248,7 @@
   new ResizeObserver(() => { if (partita) misura(); }).observe(tela);
 
   // se la pagina si aggiorna da sola, riprende la partita in corso
-  const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata && !CAMI.gara ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
-  hot?.ready?.(d => { const s = [...SCENE, DRUNK].find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
+  const hot = window.claude?.hot; hot?.snapshot?.(() => partita && !partita.trovata && !CAMI.gara && !partita.scena.limite ? { s: partita.scena.id, n: partita.seme, t: partita.secondi } : null);
+  hot?.ready?.(d => { const s = TUTTE.find(s => s.id === d?.s); if (s) gioca(s, d.n, d.t); });
   window.CAMI = { voci: [], prova: () => prossima = 0, gara: null, gioca, menu, ferma, carica, stile: () => stile, stato: () => partita, suona: () => !!brano && (iphone ? !elMusica.paused : audio.state), elementi: () => [elVoce, elMusica], audio: () => audio, vista: v }; // utile per le prove
 }

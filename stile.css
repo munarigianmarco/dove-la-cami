@@ -124,3 +124,12 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 @media (max-width: 700px) { #ubriaca .scena { grid-template-columns: 1fr; } #ubriaca canvas { min-height: 0; height: 120px; border-radius: 20px 20px 0 0; } #ubriaca span { padding: 12px 112px 16px 16px; } #ubriaca b { font-size: 27px; } #ubriaca img { height: 104px; } }
 @media (prefers-reduced-motion: no-preference) { #ubriaca img { animation: barcolla 2.6s ease-in-out infinite alternate; } }
 @keyframes barcolla { from { transform: rotate(-20deg); } to { transform: rotate(9deg) translateX(-6px); } }
+
+/* ---------- contro il tempo ---------- */
+.fretta #tempo { min-width: 96px; font-size: 32px; }
+#gioco::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 46px 10px #e3202f; }
+.ultimi::after { opacity: 1 !important; }
+@media (prefers-reduced-motion: no-preference) { .ultimi::after { animation: allarme .5s ease-in-out infinite alternate; } .ultimi #tempo { animation: pulsa .5s ease-in-out infinite alternate; } }
+@keyframes allarme { from { opacity: .25; } to { opacity: 1; } }
+@keyframes pulsa { to { transform: scale(1.12); } }
+#ubriaca .scena + .scena { margin-top: -6px; }

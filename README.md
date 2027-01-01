@@ -5,6 +5,7 @@ Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta
 - Venti livelli, dal più facile al più difficile, quasi tutti a Rimini: Ponte di Tiberio, Arco d'Augusto, Piazza Cavour, Borgo San Giuliano, Grand Hotel, porto canale, Tempio Malatestiano, Piazza Tre Martiri, anfiteatro, Castel Sismondo, Notte Rosa, Rimini in miniatura e altri. Folla e nascondiglio cambiano a ogni partita.
 - **Cami nel mondo**, altri 14 livelli: Isole Phi Phi, Giza, Siviglia, Londra, Ella, Ha Long, Grande Muraglia, Stonehenge, Wat Arun, Abu Simbel, Barcellona, Sigiriya, Città Proibita, Hoi An.
 - **Drunken Cami**: una mappa difficilissima (festa della birra) in cui la Cami cambia nascondiglio quando non la si può notare. Alla fine si scopre quante volte si è spostata.
+- **Polizzi Generosa**: Sagra delle Nocciole davanti alla Chiesa Madre, con soli 20 secondi (errore -1 s, aiutino -5 s).
 - **Sfida in due** a distanza: stessi livelli e stessi nascondigli, vince chi arriva prima in fondo.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).
 - Cronometro, aiutino (+15 s), errori (+3 s), cani sosia, record salvati sul dispositivo.
