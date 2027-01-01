@@ -73,23 +73,29 @@
   mostraMuto(); for (const e of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(e, accendi, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); if (iphone) elMusica?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio || elVoce) accendi(); });
 
-  const TUTTE = [...SCENE, DRUNK, POLIZZI], decimi = t => t.toFixed(1).replace('.', ','), durata = (s, t) => s.limite ? `${decimi(t)} secondi` : tempo(t);
+  // Avventure a catena: un livello è aperto solo se tutti i precedenti sono stati completati (con la Cami vera o cartoon).
+  const fatta = s => ['foto', 'toon'].some(k => memoria.leggi(`${s.id}-${k}`)), aperta = s => !s.avventura || AVVENTURE.slice(0, AVVENTURE.indexOf(s)).every(fatta);
+  const TUTTE = [...SCENE, DRUNK, POLIZZI, ...AVVENTURE], decimi = t => t.toFixed(1).replace('.', ','), durata = (s, t) => s.limite ? `${decimi(t)} secondi` : tempo(t);
 
   /* ---------- menu ---------- */
   function mostraStile() {
     for (const b of document.querySelectorAll('[data-stile]')) b.setAttribute('aria-pressed', b.dataset.stile === stile);
     $('eroe').src = `img/${stile}/busto.webp`;
-    for (const s of TUTTE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${durata(s, t)}` : s.limite ? 'Mai trovata in tempo' : 'Ancora da trovare'; }
+    for (const s of TUTTE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${durata(s, t)}` : s.limite ? 'Mai trovata in tempo' : s.avventura && fatta(s) ? 'Completato' : 'Ancora da trovare'; }
+    for (const s of AVVENTURE) { const b = $('s-' + s.id), chiusa = !aperta(s); b.classList.toggle('chiusa', chiusa); b.classList.toggle('fatta', fatta(s)); b.setAttribute('aria-disabled', chiusa); if (chiusa) { const da = AVVENTURE.findIndex(x => !fatta(x)) + 1, a = s.livello - 1; $('rec-' + s.id).textContent = da === a ? `Completa il livello ${a}` : `Completa i livelli ${da}-${a}`; } }
+    const n = AVVENTURE.filter(fatta).length; $('progresso').style.setProperty('--p', n / AVVENTURE.length); $('progresso').firstElementChild.textContent = n === AVVENTURE.length ? 'Avventure completate! La Camilla è fiera di te' : `${n} livelli completati su ${AVVENTURE.length}`;
   }
   for (const [id, lista] of [['scene', RIMINI], ['mondo', MONDO]]) $(id).innerHTML = lista.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${s.paese || 'Livello ' + (i + 1)}</em><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
+  $('avventure').innerHTML = AVVENTURE.map((s, i) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${i + 1}. ${s.targa}</em><svg class="lucchetto" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.500" width="16" height="11" rx="2.500"/><path d="M7.500 10.500V7.500a4.500 4.500 0 0 1 9 0v3"/></svg><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
+  for (const s of AVVENTURE) $('s-' + s.id).onclick = () => { if (aperta(s)) return gioca(s); const b = $('s-' + s.id); b.classList.remove('scossa'); void b.offsetWidth; b.classList.add('scossa'); };
   const speciale = (s, targa, testo, posa) => `<button class="scena" id="s-${s.id}"><canvas></canvas><em>${targa}</em><span><b>${s.nome}</b>${testo}<i id="rec-${s.id}"></i></span><img src="img/toon/${posa}.webp" alt=""></button>`;
   $('ubriaca').innerHTML = speciale(DRUNK, 'Impossibile', 'Ha bevuto un po’ troppo alla festa della birra. Buona fortuna.', 'sorriso') + speciale(POLIZZI, 'Contro il tempo', 'Sagra delle Nocciole, in cima alle Madonie. Hai solo 20 secondi.', 'profilo');
   for (const s of [DRUNK, POLIZZI]) $('s-' + s.id).onclick = () => gioca(s);
   for (const b of document.querySelectorAll('[data-stile]')) b.onclick = () => { stile = b.dataset.stile; memoria.scrivi('stile', stile); mostraStile(); };
   for (const s of SCENE) $('s-' + s.id).onclick = () => gioca(s);
   mostraStile();
-  let zona = memoria.leggi('zona') === 'mondo' ? 'mondo' : 'scene';
-  function mostraZona() { for (const b of document.querySelectorAll('[data-zona]')) b.setAttribute('aria-pressed', b.dataset.zona === zona); $('scene').hidden = zona !== 'scene'; $('mondo').hidden = zona !== 'mondo'; }
+  const ZONE = ['scene', 'mondo', 'avventure']; let zona = ZONE.includes(memoria.leggi('zona')) ? memoria.leggi('zona') : 'scene';
+  function mostraZona() { for (const b of document.querySelectorAll('[data-zona]')) b.setAttribute('aria-pressed', b.dataset.zona === zona); for (const z of ZONE) $(z).hidden = zona !== z; $('progresso').hidden = $('regola').hidden = zona !== 'avventure'; $('nota').hidden = zona === 'avventure'; }
   for (const b of document.querySelectorAll('[data-zona]')) b.onclick = () => { zona = b.dataset.zona; memoria.scrivi('zona', zona); mostraZona(); };
   mostraZona();
   // Le anteprime si disegnano solo quando la scheda sta per comparire, una alla volta.
@@ -125,7 +131,7 @@
 
   /* ---------- partita ---------- */
   async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0, opz = {}) {
-    const st = opz.stile || stile;
+    if (!aperta(scena)) return menu(); const st = opz.stile || stile;
     const mio = ++turno; accendi(); zitto(); partita = null; fermo = 0; effetti = [];
     $('menu').hidden = true; $('gioco').hidden = false; $('fine').hidden = true; $('attesa').hidden = false; $('titolo').textContent = scena.nome; $('tempo').textContent = '0:00'; avviso('');
     scrollTo(0, 0);
@@ -160,7 +166,7 @@
     const g = partita; if (g.trovata) return; g.trovata = true; dita.clear(); $('gioco').classList.remove('ultimi'); voce('dove', 1); avviso('Tempo scaduto! Era qui…');
     mostraCami(g, false); setTimeout(() => { if (partita === g) esito('Tempo scaduto!', 'cuccia', 'Ti è scappata', 'La Cami se la dorme ancora in piazza.', 'Riprova'); }, calmo ? 1500 : 3000);
   }
-  function esito(titolo, posa, grande, piccolo, bottone) { $('bravo').textContent = titolo; $('foto').src = `img/${partita.stile}/${posa}.webp`; $('ris').textContent = grande; $('rec').textContent = piccolo; $('ancora').textContent = bottone; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }
+  function esito(titolo, posa, grande, piccolo, bottone) { $('bravo').textContent = titolo; $('foto').src = `img/${partita.stile}/${posa}.webp`; $('ris').textContent = grande; $('rec').textContent = piccolo; $('ancora').textContent = bottone; $('altra').textContent = partita.scena.avventura ? (partita.scena.livello === AVVENTURE.length ? 'Guarda i tuoi livelli' : 'Livello successivo') : 'Prossima scena'; $('fine').hidden = false; $('ancora').focus({ preventScroll: true }); }
 
   /* ---------- Drunken Cami ---------- */
   // Si sposta di continuo, ma mai sotto gli occhi di chi gioca: se è fuori dallo schermo cambia posto di colpo;
@@ -210,13 +216,14 @@
   }
   function trovata() {
     const g = partita; g.trovata = true; $('gioco').classList.remove('ultimi'); avviso(''); voce('eccola', 1);
-    const k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !CAMI.gara && (!vecchio || g.secondi < vecchio); if (nuovo) memoria.scrivi(k, g.secondi);
+    const primaVolta = g.scena.avventura && !fatta(g.scena), k = `${g.scena.id}-${g.stile}`, vecchio = memoria.leggi(k), nuovo = !CAMI.gara && (!vecchio || g.secondi < vecchio); if (nuovo) memoria.scrivi(k, g.secondi);
     mostraCami(g, true);
     if (CAMI.gara) return CAMI.gara.trovata();
     setTimeout(() => {
       if (partita !== g) return; let testo = nuovo ? (vecchio ? `Nuovo record! Prima era ${durata(g.scena, vecchio)}` : 'Primo record in questa scena') : `Il record è ${durata(g.scena, vecchio)}`;
       if (g.ubriaca) testo += `. Aveva cambiato nascondiglio ${g.ubriaca.salti === 1 ? 'una volta' : g.ubriaca.salti + ' volte'}: ci avevi fatto caso?`;
       if (g.scena.limite) testo = `${g.resto < 3 ? 'All’ultimo respiro' : 'Con ' + decimi(g.resto) + ' secondi d’avanzo'}. ${testo}`;
+      if (primaVolta) { const p = AVVENTURE[g.scena.livello]; testo = p ? `Hai sbloccato il livello ${p.livello}: ${p.nome}!` : 'Era l’ultima avventura: le hai completate tutte!'; }
       esito('Trovata!', 'busto', durata(g.scena, g.secondi), testo, 'Si nasconde ancora');
     }, calmo ? 700 : 1700);
   }
@@ -229,7 +236,7 @@
   $('esci').onclick = $('esci2').onclick = menu; $('aiuto').onclick = aiuto;
   $('piu').onclick = () => zoom(1.5); $('meno').onclick = () => zoom(1 / 1.5);
   $('ancora').onclick = () => gioca(partita.scena);
-  $('altra').onclick = () => { const l = partita.scena.mondo ? MONDO : RIMINI; gioca(l[(l.indexOf(partita.scena) + 1) % l.length]); };
+  $('altra').onclick = () => { const q = partita.scena, l = q.avventura ? AVVENTURE : q.mondo ? MONDO : RIMINI; if (q.avventura && q.livello === l.length) return menu(); gioca(l[(l.indexOf(q) + 1) % l.length]); };
 
   /* ---------- dita, mouse, tastiera ---------- */
   const dita = new Map(); let mosso = 0;

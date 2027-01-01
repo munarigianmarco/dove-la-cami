@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dov'è la Cami?</title>
-<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in trentaquattro scene affollate disegnate, sempre più difficili: Rimini (Ponte di Tiberio, Grand Hotel, Notte Rosa) e il mondo (Cina, Egitto, Sri Lanka, Thailandia, Vietnam, Inghilterra, Spagna). Si gioca da soli o in due. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
+<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in oltre quaranta scene affollate disegnate, sempre più difficili: Rimini (Ponte di Tiberio, Grand Hotel, Notte Rosa) e il mondo (Cina, Egitto, Sri Lanka, Thailandia, Vietnam, Inghilterra, Spagna). Si gioca da soli o in due. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a3161f">
 <meta name="description" content="Trova la Cami nascosta nella folla, in giro per Rimini e per il mondo. Da soli o in sfida a due.">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="img/toon/sorriso.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
-<link rel="stylesheet" href="stile.css?v=8">
+<link rel="stylesheet" href="stile.css?v=9">
 </head>
 <body>
 <main id="menu">
@@ -34,12 +34,16 @@
     <h2>Dove la cerchi?</h2>
     <div id="ubriaca"></div>
     <div class="zone" role="group" aria-label="Scegli dove cercarla">
-      <button data-zona="scene" aria-pressed="true">In giro per Rimini</button>
-      <button data-zona="mondo" aria-pressed="false">Cami nel mondo</button>
+      <button data-zona="scene" aria-pressed="true">Rimini</button>
+      <button data-zona="mondo" aria-pressed="false">Nel mondo</button>
+      <button data-zona="avventure" aria-pressed="false">Avventure</button>
     </div>
     <div id="scene" class="griglia"></div>
     <div id="mondo" class="griglia" hidden></div>
-    <p class="nota">I livelli diventano sempre più difficili: la Cami è più piccola, più coperta e con più sosia intorno. A ogni partita cambia nascondiglio.</p>
+    <p id="regola" hidden>Le avventure della Camilla si sbloccano una alla volta: trovala e si apre la successiva.</p>
+    <div id="progresso" hidden><b></b></div>
+    <div id="avventure" class="griglia" hidden></div>
+    <p class="nota" id="nota">I livelli diventano sempre più difficili: la Cami è più piccola, più coperta e con più sosia intorno. A ogni partita cambia nascondiglio.</p>
   </section>
 </main>
 
@@ -118,13 +122,14 @@
     </div>
   </div>
 </div>
-<script src="js/disegni.js?v=8"></script>
-<script src="js/rimini.js?v=8"></script>
-<script src="js/scene.js?v=8"></script>
-<script src="js/mondo.js?v=8"></script>
-<script src="js/drunken.js?v=8"></script>
-<script src="js/polizzi.js?v=8"></script>
-<script src="js/gioco.js?v=8"></script>
-<script src="js/sfida.js?v=8"></script>
+<script src="js/disegni.js?v=9"></script>
+<script src="js/rimini.js?v=9"></script>
+<script src="js/scene.js?v=9"></script>
+<script src="js/mondo.js?v=9"></script>
+<script src="js/drunken.js?v=9"></script>
+<script src="js/polizzi.js?v=9"></script>
+<script src="js/avventure.js?v=9"></script>
+<script src="js/gioco.js?v=9"></script>
+<script src="js/sfida.js?v=9"></script>
 </body>
 </html>
