@@ -7,6 +7,7 @@ Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta
 - **Drunken Cami**: una mappa difficilissima (festa della birra) in cui la Cami cambia nascondiglio quando non la si può notare. Alla fine si scopre quante volte si è spostata.
 - **Polizzi Generosa**: Sagra delle Nocciole davanti alla Chiesa Madre, con soli 20 secondi (errore -1 s, aiutino -5 s).
 - **Le avventure della Camilla**, 26 livelli: settimana bianca, ospedale, spazio, nave pirata, far west, castello dei fantasmi, canile e altri.
+- **Stagione 2**, altri 50 livelli in `js/stagione2.js`. Si aprono alla data scritta in `APERTURA`, in cima al file; fino ad allora si vede il conto alla rovescia.
 - **Lucchetto**: in tutte e tre le categorie un livello si apre quando i precedenti sono completati. Nella sfida in due i livelli sono tutti disponibili.
 - **Sfida in due** a distanza: stessi livelli e stessi nascondigli, vince chi arriva prima in fondo.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).

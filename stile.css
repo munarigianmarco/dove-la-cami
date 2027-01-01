@@ -111,7 +111,7 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 .in-gara #avviso { top: 116px; }
 #conto { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: var(--rosso); color: var(--crema); font: 400 clamp(110px, 34vw, 240px)/1 'Lilita One', sans-serif; }
 #sfida #s-dove { grid-template-columns: 1fr 1fr 1fr; }
-.zone { position: sticky; z-index: 2; top: 8px; display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 6px; max-width: 560px; margin: 0 0 18px; padding: 6px; background: var(--scuro); border-radius: 20px; }
+.zone { position: sticky; z-index: 2; top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.25fr 1.3fr; gap: 6px; max-width: 640px; margin: 0 0 18px; padding: 6px; background: var(--scuro); border-radius: 20px; }
 .zone button { min-height: 50px; padding: 4px 8px; background: transparent; color: var(--crema); font: 400 19px/1.1 'Lilita One', sans-serif; }
 .zone button[aria-pressed=true] { background: var(--giallo); color: var(--scuro); }
 
@@ -149,4 +149,12 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 @media (prefers-reduced-motion: no-preference) { .scossa { animation: scossa .4s; } }
 @keyframes scossa { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 @media (max-width: 420px) { .chiusa .lucchetto { margin-top: 27%; }
-  .zone button { font-size: 17px; padding: 4px; } }
+  .zone button { font-size: 16px; padding: 4px 2px; } }
+
+#attesa2 { max-width: 640px; margin: 0 0 22px; padding: 20px 22px 18px; border-radius: 20px; background: var(--scuro); color: var(--crema); text-align: center; }
+#attesa2[hidden] { display: none; }
+#attesa2 h3 { margin: 0 0 12px; font: 400 25px/1.15 'Lilita One', sans-serif; color: var(--giallo); }
+#attesa2 div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#attesa2 span { padding: 8px 4px 10px; border-radius: 14px; background: #40222d; font: 600 15px Nunito, sans-serif; }
+#attesa2 b { display: block; font: 400 clamp(44px, 13vw, 66px)/1.1 'Lilita One', sans-serif; font-variant-numeric: tabular-nums; }
+#attesa2 p { margin: 14px 0 0; }

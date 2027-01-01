@@ -73,21 +73,31 @@
   mostraMuto(); for (const e of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(e, accendi, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { zitto(); if (iphone) elMusica?.pause(); audio?.suspend?.().catch(() => { }); } else if (audio || elVoce) accendi(); });
 
+  // L'ora la dà il sito, non il telefono: così non basta spostare l'orologio per aprire prima la Stagione 2.
+  let scarto = 0; const ora = () => Date.now() + scarto;
+  fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = Date.parse(r.headers.get('date')); if (d && Math.abs(d - Date.now()) > 90000) { scarto = d - Date.now(); mostraStile(); } }).catch(() => { });
   // Livelli a catena: uno è aperto se è già stato completato (con la Cami vera o cartoon) o se lo sono tutti i precedenti della stessa categoria.
-  const fatta = s => ['foto', 'toon'].some(k => memoria.leggi(`${s.id}-${k}`)), aperta = s => !s.lista || fatta(s) || s.lista.slice(0, s.livello - 1).every(fatta);
-  const ZONE = ['scene', 'mondo', 'avventure']; let zona = ZONE.includes(memoria.leggi('zona')) ? memoria.leggi('zona') : 'scene';
-  const LISTE = { scene: RIMINI, mondo: MONDO, avventure: AVVENTURE }, viste = new Set();
-  const TUTTE = [...SCENE, DRUNK, POLIZZI, ...AVVENTURE], decimi = t => t.toFixed(1).replace('.', ','), durata = (s, t) => s.limite ? `${decimi(t)} secondi` : tempo(t);
+  const fatta = s => ['foto', 'toon'].some(k => memoria.leggi(`${s.id}-${k}`)), inTempo = s => !s.apre || ora() >= s.apre, aperta = s => !s.lista || inTempo(s) && (fatta(s) || s.lista.slice(0, s.livello - 1).every(fatta));
+  const ZONE = ['scene', 'mondo', 'avventure', 'stagione']; let zona = ZONE.includes(memoria.leggi('zona')) ? memoria.leggi('zona') : 'scene';
+  const LISTE = { scene: RIMINI, mondo: MONDO, avventure: AVVENTURE, stagione: STAGIONE2 }, viste = new Set();
+  const TUTTE = [...SCENE, DRUNK, POLIZZI, ...AVVENTURE, ...STAGIONE2], decimi = t => t.toFixed(1).replace('.', ','), durata = (s, t) => s.limite ? `${decimi(t)} secondi` : tempo(t);
 
   /* ---------- menu ---------- */
   function mostraStile() {
     for (const b of document.querySelectorAll('[data-stile]')) b.setAttribute('aria-pressed', b.dataset.stile === stile);
     $('eroe').src = `img/${stile}/busto.webp`;
     for (const s of TUTTE) { const t = memoria.leggi(`${s.id}-${stile}`); $('rec-' + s.id).textContent = t ? `Record ${durata(s, t)}` : s.limite ? 'Mai trovata in tempo' : s.lista && fatta(s) ? 'Completato' : 'Ancora da trovare'; }
-    for (const lista of Object.values(LISTE)) { const da = lista.findIndex(s => !fatta(s)) + 1; for (const s of lista) { const b = $('s-' + s.id), chiusa = !aperta(s), a = s.livello - 1; b.classList.toggle('chiusa', chiusa); b.classList.toggle('fatta', fatta(s)); b.setAttribute('aria-disabled', chiusa); if (chiusa) $('rec-' + s.id).textContent = da === a ? `Completa il livello ${a}` : `Completa i livelli ${da}-${a}`; else if (!viste.has(s)) { viste.add(s); occhio.observe(b); } } }
+    for (const lista of Object.values(LISTE)) { const da = lista.findIndex(s => !fatta(s)) + 1; for (const s of lista) { const b = $('s-' + s.id), chiusa = !aperta(s), a = s.livello - 1; b.classList.toggle('chiusa', chiusa); b.classList.toggle('fatta', fatta(s)); b.setAttribute('aria-disabled', chiusa); if (!inTempo(s)) $('rec-' + s.id).textContent = 'Si apre sabato alle 14'; else if (chiusa) $('rec-' + s.id).textContent = da === a ? `Completa il livello ${a}` : `Completa i livelli ${da}-${a}`; else if (!viste.has(s)) { viste.add(s); occhio.observe(b); } } }
     mostraProgresso();
   }
-  function mostraProgresso() { const l = LISTE[zona], n = l.filter(fatta).length; $('progresso').style.setProperty('--p', n / l.length); $('progresso').firstElementChild.textContent = n === l.length ? 'Tutti completati! La Camilla è fiera di te' : `${n} livelli completati su ${l.length}`; }
+  let attesa = null; // conto alla rovescia della Stagione 2
+  function contaAttesa() {
+    const manca = Math.max(0, Math.ceil((APERTURA - ora()) / 1000)), chiusa = manca > 0; if (attesa !== null && attesa !== chiusa) { attesa = chiusa; mostraStile(); } attesa = chiusa;
+    $('attesa2').hidden = zona !== 'stagione' || !chiusa; $('progresso').hidden = zona === 'stagione' && chiusa; $('regola').hidden = zona === 'stagione' && chiusa; if (!chiusa) return;
+    [manca / 3600, manca / 60 % 60, manca % 60].forEach((n, i) => $('attesa2').querySelectorAll('b')[i].textContent = String(Math.floor(n)).padStart(2, '0'));
+  }
+  setInterval(contaAttesa, 250);
+  function mostraProgresso() { contaAttesa(); const l = LISTE[zona], n = l.filter(fatta).length; $('progresso').style.setProperty('--p', n / l.length); $('progresso').firstElementChild.textContent = n === l.length ? 'Tutti completati! La Camilla è fiera di te' : `${n} livelli completati su ${l.length}`; }
   for (const [id, lista] of Object.entries(LISTE)) {
     $(id).innerHTML = lista.map((s, i) => `<button class="scena" id="s-${s.id}" style="--h:${i * 47 % 360}"><canvas></canvas><em>${i + 1}${s.paese || s.targa ? '. ' + (s.paese || s.targa) : ''}</em><svg class="lucchetto" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.500" width="16" height="11" rx="2.500"/><path d="M7.500 10.500V7.500a4.500 4.500 0 0 1 9 0v3"/></svg><span><b>${s.nome}</b><i id="rec-${s.id}"></i></span></button>`).join('');
     for (const s of lista) $('s-' + s.id).onclick = () => { if (aperta(s)) return gioca(s); const b = $('s-' + s.id); b.classList.remove('scossa'); void b.offsetWidth; b.classList.add('scossa'); };

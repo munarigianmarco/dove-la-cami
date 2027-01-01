@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dov'è la Cami?</title>
-<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in quasi cento scene affollate disegnate, che si sbloccano una dopo l'altra: Rimini e dintorni, il mondo (Parigi, Giza, New York, Giappone) e le avventure (spazio, pirati, far west, canile). Si gioca da soli o in due. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
+<meta name="claude:search" content="Gioco in italiano in cui si cerca la Cami, una staffordshire bull terrier nera, nascosta in oltre centoquaranta scene affollate disegnate, che si sbloccano una dopo l'altra: Rimini e dintorni, il mondo (Parigi, Giza, New York, Giappone) e le avventure (spazio, pirati, far west, canile). Si gioca da soli o in due. Si trascina, si ingrandisce e si tocca il cane. Ha due stili, foto vera e cartoon, cronometro, aiuti e cani sosia. Genere: trova il personaggio nascosto, oggetti nascosti, cerca e trova.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a3161f">
 <meta name="description" content="Trova la Cami nascosta nella folla, in giro per Rimini e per il mondo. Da soli o in sfida a due.">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="img/toon/sorriso.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
-<link rel="stylesheet" href="stile.css?v=10">
+<link rel="stylesheet" href="stile.css?v=11">
 </head>
 <body>
 <main id="menu">
@@ -35,14 +35,21 @@
     <div id="ubriaca"></div>
     <div class="zone" role="group" aria-label="Scegli dove cercarla">
       <button data-zona="scene" aria-pressed="true">Rimini</button>
-      <button data-zona="mondo" aria-pressed="false">Nel mondo</button>
+      <button data-zona="mondo" aria-pressed="false">Mondo</button>
       <button data-zona="avventure" aria-pressed="false">Avventure</button>
+      <button data-zona="stagione" aria-pressed="false">Stagione 2</button>
+    </div>
+    <div id="attesa2" role="timer" aria-label="Conto alla rovescia della Stagione 2" hidden>
+      <h3>50 livelli nuovi in arrivo</h3>
+      <div><span><b>00</b>ore</span><span><b>00</b>minuti</span><span><b>00</b>secondi</span></div>
+      <p>Si aprono sabato 2 gennaio alle 14:00, poi uno alla volta.</p>
     </div>
     <p id="regola">Trova la Cami e si apre il livello successivo. Sono sempre più difficili, e a ogni partita lei cambia nascondiglio.</p>
     <div id="progresso"><b></b></div>
     <div id="scene" class="griglia"></div>
     <div id="mondo" class="griglia" hidden></div>
     <div id="avventure" class="griglia" hidden></div>
+    <div id="stagione" class="griglia" hidden></div>
   </section>
 </main>
 
@@ -121,18 +128,19 @@
     </div>
   </div>
 </div>
-<script src="js/disegni.js?v=10"></script>
-<script src="js/rimini.js?v=10"></script>
-<script src="js/scene.js?v=10"></script>
-<script src="js/mondo.js?v=10"></script>
-<script src="js/drunken.js?v=10"></script>
-<script src="js/polizzi.js?v=10"></script>
-<script src="js/avventure.js?v=10"></script>
-<script src="js/rimini2.js?v=10"></script>
-<script src="js/mondo2.js?v=10"></script>
-<script src="js/avventure2.js?v=10"></script>
-<script src="js/elenco.js?v=10"></script>
-<script src="js/gioco.js?v=10"></script>
-<script src="js/sfida.js?v=10"></script>
+<script src="js/disegni.js?v=11"></script>
+<script src="js/rimini.js?v=11"></script>
+<script src="js/scene.js?v=11"></script>
+<script src="js/mondo.js?v=11"></script>
+<script src="js/drunken.js?v=11"></script>
+<script src="js/polizzi.js?v=11"></script>
+<script src="js/avventure.js?v=11"></script>
+<script src="js/rimini2.js?v=11"></script>
+<script src="js/mondo2.js?v=11"></script>
+<script src="js/avventure2.js?v=11"></script>
+<script src="js/stagione2.js?v=11"></script>
+<script src="js/elenco.js?v=11"></script>
+<script src="js/gioco.js?v=11"></script>
+<script src="js/sfida.js?v=11"></script>
 </body>
 </html>
