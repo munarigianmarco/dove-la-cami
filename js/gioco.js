@@ -141,6 +141,7 @@
   const buio = (x, y, q, a) => { c.fillStyle = `rgba(30,12,24,${a})`; c.beginPath(); c.rect(0, 0, W, H); c.moveTo(x + q, y); c.arc(x, y, q, 0, Math.PI * 2); c.fill('evenodd'); };
 
   /* ---------- partita ---------- */
+  const ATTESA_AIUTO = 30; // secondi di gioco prima dell'unico aiutino; nella sfida in due non c'è
   async function gioca(scena, seme = Math.floor(Math.random() * 1e9), prima = 0, opz = {}) {
     if (!CAMI.gara && !aperta(scena)) return menu(); const st = opz.stile || stile;
     const mio = ++turno; accendi(); zitto(); partita = null; fermo = 0; effetti = [];
@@ -149,15 +150,15 @@
     try {
       const im = await carica(st); await new Promise(f => setTimeout(f, 40)); if (mio !== turno) return;
       const comp = componi(scena, seme, im); dipingi(mondo, scena, seme, comp, 2);
-      const g = partita = { scena, seme, stile: st, comp, secondi: prima, aiuti: 0, trovata: false, resto: scena.limite, ferma: !!scena.limite, ubriaca: comp.posti && { via: null, salti: 0, pronta: Date.now() + 5000 } };
-      $('gioco').classList.toggle('fretta', !!scena.limite); $('gioco').classList.remove('ultimi'); if (scena.limite) { $('tempo').textContent = decimi(scena.limite); contoAllaRovescia(g); }
+      const g = partita = { scena, seme, stile: st, comp, secondi: prima, aiutoUsato: false, aspetta: scena.limite ? 0 : ATTESA_AIUTO, trovata: false, resto: scena.limite, ferma: !!scena.limite, ubriaca: comp.posti && { via: null, salti: 0, pronta: Date.now() + 5000 } };
+      mostraAiuto(); $('gioco').classList.toggle('fretta', !!scena.limite); $('gioco').classList.remove('ultimi'); if (scena.limite) { $('tempo').textContent = decimi(scena.limite); contoAllaRovescia(g); }
       prossima = pausa(); ultima = 'dove'; musica(); voce('dove', .9, () => partita === g && !g.trovata);
     } catch { delete cache[st]; $('attesa').hidden = true; return avviso('Le foto non si sono caricate. Controlla la connessione e riprova.', true); }
     $('attesa').hidden = true; $('chi').src = `img/${st}/sorriso.webp`;
     v.z = 0; v.x = W / 2; v.y = H / 2; misura(); if (matchMedia('(max-width:700px)').matches) zoom(1.25);
     avviso(prima || CAMI.gara || scena.limite ? '' : 'Trascina, ingrandisci e tocca la Cami');
   }
-  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { if (partita.resto !== undefined) { if (!partita.ferma && --prossima <= 0) { prossima = pausa(); richiamo(); } return; } if (CAMI.gara) partita.secondi = CAMI.gara.secondi(); else partita.secondi++; $('tempo').textContent = tempo(partita.secondi); if (partita.ubriaca) barcolla(); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
+  setInterval(() => { if (partita && !partita.trovata && !document.hidden) { if (partita.resto !== undefined) { if (!partita.ferma && --prossima <= 0) { prossima = pausa(); richiamo(); } return; } if (CAMI.gara) partita.secondi = CAMI.gara.secondi(); else partita.secondi++; if (partita.aspetta > 0) { partita.aspetta--; mostraAiuto(); } $('tempo').textContent = tempo(partita.secondi); if (partita.ubriaca) barcolla(); if (--prossima <= 0) { prossima = pausa(); richiamo(); } } }, 1000);
 
   let tAvviso; function avviso(t, resta) { clearTimeout(tAvviso); $('avviso').textContent = t; $('avviso').hidden = !t; if (t && !resta) tAvviso = setTimeout(() => $('avviso').hidden = true, 2600); }
 
@@ -212,11 +213,12 @@
     avviso(s ? `È un sosia! La Cami è nera. ${pena}` : `Qui non c’è. ${pena}`);
     effetti.push({ dura: 450, fn: t => { const q = 12 / v.z; c.globalAlpha = 1 - t; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - q, y - q * k); c.lineTo(x + q, y + q * k); c.lineWidth = 6 / v.z; c.strokeStyle = '#d3202f'; c.lineCap = 'round'; c.stroke(); } c.globalAlpha = 1; } }); disegna();
   }
+  function mostraAiuto() { const g = partita, b = $('aiuto'); b.hidden = !!CAMI.gara; b.classList.toggle('spento', g.aiutoUsato || g.aspetta > 0); b.textContent = g.aiutoUsato ? 'Aiutino usato' : g.aspetta > 0 ? `Aiutino tra ${g.aspetta}` : 'Aiutino'; }
   function aiuto() {
-    if (!partita || partita.trovata || partita.ferma) return; const cronometro = partita.resto !== undefined; if (cronometro && partita.resto <= 5) return avviso('Troppo tardi per un aiutino!'); if (CAMI.gara) { if (Date.now() < fermo) return avviso('Ancora un attimo…'); fermo = Date.now() + 8000; } if (partita.ubriaca) { partita.ubriaca.via = null; partita.ubriaca.pronta = Date.now() + 7000; } const p = partita.comp.cami, q = [260, 170, 110][Math.min(partita.aiuti++, 2)], r = caso(partita.seme + partita.aiuti), a = r() * 6.28, d = r() * q * .6;
-    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; if (cronometro) togli(5); else { if (!CAMI.gara) partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi); }
+    if (!partita || partita.trovata || partita.ferma || CAMI.gara) return; if (partita.aiutoUsato) return avviso('Hai già usato l’aiutino'); if (partita.aspetta > 0) return avviso(`Prima cercala un po’: aiutino tra ${partita.aspetta} secondi`); const cronometro = partita.resto !== undefined; if (cronometro && partita.resto <= 5) return avviso('Troppo tardi per un aiutino!'); partita.aiutoUsato = true; mostraAiuto(); if (partita.ubriaca) { partita.ubriaca.via = null; partita.ubriaca.pronta = Date.now() + 7000; } const p = partita.comp.cami, q = 260, r = caso(partita.seme + 1), a = r() * 6.28, d = r() * q * .6;
+    const x = p.x + Math.cos(a) * d, y = p.y - p.h / 2 + Math.sin(a) * d; if (cronometro) togli(5); else { partita.secondi += 15; $('tempo').textContent = tempo(partita.secondi); }
     v.z = v.min; limita(); if (tela.clientWidth < 700) { v.x = x; v.y = y; limita(); }
-    avviso(cronometro ? 'È in questa zona. −5 secondi' : CAMI.gara ? 'È in questa zona. Fermo 8 secondi' : 'È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
+    avviso(cronometro ? 'È in questa zona. −5 secondi' : 'È in questa zona. +15 secondi'); effetti.push({ dura: 2600, fn: t => { const f = t < .8 ? 1 : (1 - t) * 5; buio(x, y, q, .6 * f); c.globalAlpha = f; cerchio(x, y, q, '#fff3df', 6 / v.z); c.globalAlpha = 1; } }); disegna();
   }
   function mostraCami(g, festa) { // zoom sul nascondiglio
     const p = g.comp.cami, y = p.y - p.h / 2, q = Math.max(p.w, p.h) * .72, da = { ...v }, z = Math.max(v.min, Math.min(tela.clientWidth, tela.clientHeight) / (q * 5)), r = caso(g.seme);

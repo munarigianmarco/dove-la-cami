@@ -11,7 +11,7 @@ Gioco web in cui si cerca Camilla, una staffordshire bull terrier nera, nascosta
 - **Lucchetto**: in tutte e tre le categorie un livello si apre quando i precedenti sono completati. Nella sfida in due i livelli sono tutti disponibili.
 - **Sfida in due** a distanza: stessi livelli e stessi nascondigli, vince chi arriva prima in fondo.
 - Due stili: **foto vera** (ritagli delle foto) e **cartoon** (disegni ricavati dalle stesse foto).
-- Cronometro, aiutino (+15 s), errori (+3 s), cani sosia, record salvati sul dispositivo.
+- Cronometro, un solo aiutino a partita, dopo 30 secondi di ricerca (+15 s), assente nella sfida in due, errori (+3 s), cani sosia, record salvati sul dispositivo.
 - Voci (`audio/`): "Dov'è la Cami?" all'inizio, "Cami!" e "Camilla!" ogni 5-9 secondi, una voce apposta quando tocchi un sosia, "Eccola la Cami!" quando la trovi. Musica originale di sottofondo. Voci e musica si spengono separatamente.
 
 ## Com'è fatto
