@@ -3,7 +3,7 @@
 {
   const $ = id => document.getElementById(id);
   const SERVER = window.SFIDA_SERVER || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-  const LETTERE = 'ABCDEFGHJKLMNPQRSTUVWXYZ', VERSIONE = 2, MAX = 40;
+  const LETTERE = 'ABCDEFGHJKLMNPQRSTUVWXYZ', VERSIONE = 3, MAX = 80;
   const casuale = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a]; };
   const anteprima = !window.SFIDA_SERVER && (!!window.claude || /claude/.test(location.hostname));
   const io = { id: casuale(2).map(n => n.toString(36)).join(''), nome: '', passo: 0, fine: null, giro: 0 };
@@ -31,7 +31,7 @@
     });
   }
   async function entraInRete(n) {
-    canale = `dove-la-cami/v2/${codice}`; rete = n; rete.on('message', (t, m) => { if (m.length < 3000) try { ricevi(JSON.parse(m.toString())); } catch { } });
+    canale = `dove-la-cami/v3/${codice}`; rete = n; rete.on('message', (t, m) => { if (m.length < 3000) try { ricevi(JSON.parse(m.toString())); } catch { } });
     rete.on('connect', manda); await new Promise((ok, no) => rete.subscribe(canale, e => e ? no(e) : ok())); clearInterval(battito); battito = setInterval(() => { manda(); aggiorna(); }, 1500); manda();
   }
   function manda() { if (rete?.connected) rete.publish(canale, JSON.stringify({ i: io.id, n: io.nome, h: ospito, p: io.passo, f: io.fine, g: io.giro, c: ospito ? gara : undefined, o: ospito ? altro?.id : undefined })); }

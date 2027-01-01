@@ -139,7 +139,7 @@ section h2 { font-size: 34px; margin-bottom: 18px; }
 #progresso { max-width: 560px; margin: 0 0 20px; padding: 9px 16px; border: 3px solid var(--scuro); border-radius: 14px; background: linear-gradient(90deg, var(--giallo) calc(var(--p, 0) * 100%), #fff 0); }
 .lucchetto { display: none; }
 .chiusa { cursor: not-allowed; }
-.chiusa canvas { filter: grayscale(1) blur(7px) brightness(.62); }
+.chiusa canvas { background: radial-gradient(circle at 50% 45%, hsl(var(--h) 26% 46%), hsl(var(--h) 30% 24%)); }
 .chiusa:hover canvas { transform: none; }
 .chiusa em { background: #cbbcae; }
 .chiusa .lucchetto { display: block; position: absolute; z-index: 1; top: 0; left: 50%; width: 54px; height: 54px; margin: 25% 0 0 -27px; fill: var(--giallo); stroke: var(--scuro); stroke-width: 1.8; }
